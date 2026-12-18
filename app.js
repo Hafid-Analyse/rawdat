@@ -1,3 +1,4 @@
+import { town, sky, street, archScore, face, toy, glyph, KG_COLORS, P } from './art.js';
 const API = 'https://jdnjpedbsanzgeabtndu.supabase.co/rest/v1/rpc/';
 const KEY = 'sb_publishable_tWAY_9j3LGaDR16W6u6YPQ_w479gPT4';
 
@@ -23,7 +24,7 @@ const short = n => n.replace(/ بنت .*$/, '');
 const uuid = () => crypto.randomUUID ? crypto.randomUUID() : '10000000-1000-4000-8000-100000000000'.replace(/[018]/g, c => (c ^ crypto.getRandomValues(new Uint8Array(1))[0] & 15 >> c / 4).toString(16));
 const I = {
   home: '<path d="M4 11 12 4l8 7v8a1 1 0 0 1-1 1h-5v-6h-4v6H5a1 1 0 0 1-1-1z"/>', visits: '<path d="M6 4h12v16H6zM9 9h6M9 13h6M9 17h3"/>', results: '<path d="M3 7h18M3 17h18"/><circle cx="9" cy="7" r="3"/><circle cx="15" cy="17" r="3"/>',
-  lessons: '<path d="M4 5v15M20 5v15M4 8h16M4 15h16"/><circle cx="9" cy="8" r="2"/><circle cx="13" cy="8" r="2"/><circle cx="15" cy="15" r="2"/>', manage: '<circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-4 2.5-6 6-6s6 2 6 6M17 8h4M19 6v4"/>',
+  lessons: '<path d="M3 20h18M5 20v-5h6v5M13 20v-5h6v5M9 15v-5h6v5M12 10V5l4 1.500-4 1.500"/>', manage: '<circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-4 2.5-6 6-6s6 2 6 6M17 8h4M19 6v4"/>',
   plus: '<path d="M12 5v14M5 12h14"/>', back: '<path d="m9 5 7 7-7 7"/>', go: '<path d="m15 5-7 7 7 7"/>', print: '<path d="M7 9V4h10v5M7 17H4v-8h16v8h-3M7 14h10v6H7z"/>', check: '<path d="m5 13 4 4L19 7"/>', x: '<path d="M6 6l12 12M18 6 6 18"/>', search: '<circle cx="11" cy="11" r="6"/><path d="m20 20-4.5-4.5"/>', alert: '<path d="M12 4 3 20h18zM12 10v4M12 17v.5"/>', lock: '<path d="M6 11h12v9H6zM9 11V8a3 3 0 0 1 6 0v3"/>', eye: '<path d="M3 12s3.5-6 9-6 9 6 9 6-3.5 6-9 6-9-6-9-6z"/><circle cx="12" cy="12" r="2.5"/>', edit: '<path d="M5 19h3L19 8l-3-3L5 16zM13 8l3 3"/>'
 };
 const ico = n => ({ html: `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${I[n]}</svg>` });
@@ -34,7 +35,7 @@ const L = (k, many) => (S.d?.labels?.[k] || ['', ''])[many ? 1 : 0] || k;
 const D = (k, many) => { const w = L(k, many); return /^ال/.test(w) ? w : 'ال' + w; }; // بأل التعريف
 const T = (k, v = {}) => { let t = S.d?.texts?.[k] || MSG[k] || 'لم يتم ذلك. أعد المحاولة.'; Object.entries(v || {}).forEach(([a, b]) => t = t.replaceAll('{' + a + '}', b)); return t; };
 const MSG = {
-  'login.wrong': 'الرمز غير صحيح.', 'login.locked': 'محاولات خاطئة كثيرة. انتظري 15 دقيقة ثم أعيدي المحاولة.', 'code.short': 'الرمز الجديد 6 أرقام على الأقل.', 'code.weak': 'هذا الرمز سهل التخمين. اختاري أرقامًا غير متتالية وغير متكررة.',
+  'login.wrong': 'الرمز غير صحيح.', 'login.locked': 'محاولات خاطئة كثيرة. انتظري 15 دقيقة ثم أعيدي المحاولة.', 'code.short': 'اكتب 4 أرقام على الأقل.',
   'denied': 'لا تسمح صلاحيتك بهذا.', 'visit.is_closed': 'الزيارة مغلقة. أعيدي فتحها لتعديلها.', 'visit.hidden': 'تظهر نتيجة زميلتك بعد إغلاق زيارتك لهذه المربية في الجولة نفسها.', 'visit.class': 'هذا القسم ليس من أقسام المربية.', 'visit.not_empty': 'في الزيارة علامات، فلا يمكن حذفها.',
   'date.future': 'لا يمكن اختيار تاريخ لم يأتِ بعد.', 'date.season': 'التاريخ قبل بداية الموسم.', 'bad.input': 'بقيت خانة ناقصة أو غير صحيحة.', 'bad.mark': 'العلامة خارج السلم.', 'class.teacher': 'اختر مربية من الروضة نفسها، ولا تكرر المربية.', 'staff.last_gm': 'يجب أن يبقى مدير عام واحد على الأقل.', 'offline': 'لا يوجد اتصال.'
 };
@@ -109,25 +110,21 @@ function sheet(title, body) {
   s.hidden = false; document.body.classList.add('locked'); requestAnimationFrame(() => s.classList.add('on')); $('.panel', s).tabIndex = -1; $('.panel', s).focus({ preventScroll: true });
 }
 function closeSheet() { const s = $('#sheet'); if (s.hidden) return; s.classList.remove('on'); s.hidden = true; s.innerHTML = ''; document.body.classList.remove('locked'); S.focus?.isConnected && S.focus.focus({ preventScroll: true }); }
-const empty = (t, sub, btn) => h`<div class="empty"><div class="empty-wire"><i></i><i></i><i></i></div><p><b>${t}</b></p>${sub && h`<p>${sub}</p>`}${btn}</div>`;
+const empty = (t, sub, btn) => h`<div class="empty">${toy('empty')}<p class="et">${t}</p>${sub && h`<p>${sub}</p>`}${btn}</div>`;
 const chips = (a, list, cur, label) => h`<div class="chips" role="group" aria-label="${label}">${list.map(([v, t]) => h`<button data-a="${a}" data-v="${v}" aria-pressed="${String(String(v) === String(cur ?? ''))}">${t}</button>`)}</div>`;
 const opts = (list, cur, ph) => h`${ph !== undefined && h`<option value="">${ph}</option>`}${list.map(([v, t]) => ({ html: `<option value="${esc(v)}"${v === cur ? ' selected' : ''}>${esc(t)}</option>` }))}`;
 const gradeTag = s => s == null ? '' : h`<span class="grade" style="--g:${gradeOf(s).color}">${gradeOf(s).name}</span>`;
 
-/* المعداد: كل سلك نشاط أو قسم أو روضة، وكل حبة درس */
+/* رأس الصفحة: لون لكل صفحة ومجسّمها */
+const band = (k, title, sub, more) => h`<header class="band"><div class="band-in"><div class="band-t">${more?.back}<h1>${title}</h1>${sub && h`<p>${sub}</p>`}${more?.act}</div>${toy(k)}</div></header>`;
 const last = {};
-function abacus(id, wires, o = {}) {
-  const key = w => id + ':' + w.key;
-  return h`<div class="abacus ${o.tight && 'tight'}"><div class="rail top"></div><div class="wires">${wires.map(w => {
-    const n = o.scale ? 20 : Math.min(w.total, 24), f = w.total ? n / w.total : 0, done = w.done === w.total ? n : Math.min(n, Math.floor(w.done * f) + (w.done && !Math.floor(w.done * f) ? 1 : 0)), late = Math.min(n - done, Math.ceil(w.late * f)), was = last[key(w)] ?? 0;
-    last[key(w)] = done;
-    const tag = w.act ? 'button' : 'div';
-    return { html: `<${tag} class="wire${w.on === false ? ' dim' : ''}" ${w.act ? `data-a="${w.act}" data-v="${esc(w.key)}"` : ''} style="--c:${esc(w.color || 'var(--c1)')};--n:${n}" aria-label="${esc(`${w.name}: ${w.done} من ${w.total}${w.late ? `، المتأخر ${w.late}` : ''}`)}"><span class="wire-name">${esc(w.name)}</span><span class="wire-num">${w.late ? `<em>متأخر ${w.late}</em>` : ''}<span class="ltr"><b>${w.done}</b>/${w.total}</span></span><span class="line" data-done="${done}">${Array.from({ length: n }, (_, i) => `<i class="${i < done ? 'd' : i < done + late ? 'l' : ''}" style="--i:${i}" data-was="${i < was ? 1 : 0}"></i>`).join('')}</span></${tag}>` };
-  })}</div><div class="rail"></div></div>`;
-}
-function play(root = document) {
-  $$('.months,.chips', root).forEach(m => { const on = $('[aria-pressed=true]', m); if (on) m.scrollLeft += on.getBoundingClientRect().left - m.getBoundingClientRect().left - (m.clientWidth - on.offsetWidth) / 2; }); // تنزلق الحبات من موضعها السابق إلى الجديد
-  $$('.line', root).forEach(l => { const d = +l.dataset.done; $$('i', l).forEach((b, i) => b.classList.toggle('in', b.dataset.was === '1')); requestAnimationFrame(() => requestAnimationFrame(() => $$('i', l).forEach((b, i) => b.classList.toggle('in', i < d)))); });
+const buildings = (id, ws) => { const old = { ...last[id] }; last[id] = Object.fromEntries(ws.map(w => [w.key, w.done])); return { html: street(ws, last[id] && Object.keys(old).length ? old : {}) }; };
+const sumActs = prog => S.d.activities.map(a => { const x = prog.flatMap(c => c.activities || []).filter(y => y.activity === a.code), f = k => x.reduce((n, y) => n + y[k], 0); return { key: a.code, name: a.name, color: a.color, total: f('total'), done: f('done'), late: f('late') }; }).filter(w => w.total);
+function play(root = document) { $$('.months,.chips', root).forEach(m => { const on = $('[aria-pressed=true]', m); if (on) m.scrollLeft += on.getBoundingClientRect().left - m.getBoundingClientRect().left - (m.clientWidth - on.offsetWidth) / 2; }); }
+function party(x = innerWidth / 2, y = innerHeight / 2, n = 26) {
+  if (matchMedia('(prefers-reduced-motion:reduce)').matches) return; const c = Object.values(P);
+  for (let i = 0; i < n; i++) { const e = document.createElement('i'), a = Math.random() * 6.28, d = 70 + Math.random() * 170, z = 9 + Math.random() * 12; e.className = 'bit b' + i % 4; e.style.cssText = `left:${x}px;top:${y}px;width:${z}px;height:${z}px;background:${c[i % 8]}`; document.body.append(e);
+    e.animate([{ transform: 'translate(-50%,-50%) scale(.2)' }, { transform: `translate(${Math.cos(a) * d}px,${Math.sin(a) * d - 90}px) rotate(${a * 200}deg) scale(1)`, offset: .45, easing: 'cubic-bezier(.4,0,1,1)' }, { transform: `translate(${Math.cos(a) * d * 1.25}px,${Math.sin(a) * d + 320}px) rotate(${a * 420}deg) scale(.8)`, opacity: 0 }], { duration: 1300 + Math.random() * 600, easing: 'cubic-bezier(.1,.8,.3,1)' }).onfinish = () => e.remove(); }
 }
 /* سلك النقطة: الحدود من ورقة التقديرات، وحبة لكل مشرفة */
 function gauge(beads, avg) {
@@ -140,33 +137,34 @@ function paint(s) { const r = document.documentElement.style; if (/^#[0-9a-f]{6}
 async function screenLogin() {
   let g = store.get('people'); const draw = () => {
     paint(g); const who = store.get('who');
-    $('#app').innerHTML = out(h`<main class="login"><div class="login-art">${abacusArt()}</div><div class="login-box"><h1>${g.org_name || 'روضات المنار'}</h1><p class="sub">${g.app_name || ''}</p><div id="step"></div></div></main>`);
+    $('#app').innerHTML = out(h`<main class="login">${scene(h`<div class="title"><h1>${g.org_name || 'روضات المنار'}</h1><p>${g.app_name || ''}</p></div>${city(cityItems(g), 'loginKg')}`, 'full')}<div class="login-box"><div id="step"></div></div></main>`);
     const p = g.people.find(x => x.code === who); p ? stepCode(g, p) : stepName(g);
   };
   if (g) draw();
   try { const n = await rpc('login_list'); const same = JSON.stringify(n) === JSON.stringify(g); g = n; store.set('people', n); if (!same) draw(); }
   catch { if (!g) $('#app').innerHTML = out(h`<main class="login"><div class="login-box">${empty('لا يوجد اتصال', 'تحقق من الإنترنت ثم أعد المحاولة.', h`<button class="btn" data-a="again">إعادة المحاولة</button>`)}</div></main>`); }
 }
-function abacusArt() { const c = ['#0F766E', '#2563EB', '#7C3AED', '#DB2777', '#16A34A', '#F59E0B'], k = [5, 2, 7, 3, 6, 4]; return { html: `<div class="art" aria-hidden="true"><div class="rail top"></div>${c.map((x, w) => `<div class="art-wire" style="--c:${x}">${Array.from({ length: 9 }, (_, i) => `<i style="--i:${i};--w:${w}" class="${i < k[w] ? 'd' : ''}"></i>`).join('')}</div>`).join('')}<div class="rail"></div></div>` }; }
+const scene = (inner, cls = '') => { const k = sky(); return h`<div class="scene ${k.ph} ${cls}">${{ html: k.html }}${inner}</div>`; };
+const cityItems = g => g.kgs.map(k => ({ key: k.code, name: k.name, lit: 1 }));
+const city = (items, act, cur) => { const t = town(items); return h`<div class="city">${{ html: t.html }}${t.pins.map((p, i) => h`<button class="pin" data-a="${act}" data-v="${p.key}" aria-pressed="${String(cur === p.key)}" style="left:${p.x}%;top:${p.y}%;--k:${KG_COLORS[p.i]}">${p.name}</button>`)}</div>`; };
 function stepName(g, kg = '', q = '') {
   S.login = { g, kg };
-  $('#step').innerHTML = out(h`<label class="field"><span>اكتب اسمك</span><div class="search">${ico('search')}<input id="q" type="search" autocomplete="off" value="${q}" placeholder="اللقب أو الاسم"></div></label>
-  ${g.people.some(p => p.kg) && chips('loginKg', [['', 'الكل'], ...g.kgs.map(k => [k.code, k.name])], kg, 'الروضة')}<div class="names" id="names"></div>`);
-  const list = () => { const t = fold($('#q').value), r = g.people.filter(p => (!kg || p.kg === kg) && (!t || t.split(' ').every(w => fold(p.name).includes(w)))); $('#names').innerHTML = out(r.length ? r.map(p => h`<button data-a="pick" data-v="${p.code}"><span>${p.name}</span><small>${g.kgs.find(k => k.code === p.kg)?.name}</small></button>`) : h`<p class="muted">لا يوجد اسم مطابق. جرّب اللقب وحده.</p>`); };
+  $$('.city .pin').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === kg)); const kn = g.kgs.find(k => k.code === kg)?.name;
+  $('#step').innerHTML = out(h`<h2>${kn ? 'روضة ' + kn : 'من أنت؟'}</h2><div class="search">${ico('search')}<input id="q" type="search" autocomplete="off" value="${q}" placeholder="اكتب اللقب أو الاسم" aria-label="اكتب اللقب أو الاسم"></div>${kn ? h`<button class="link" data-a="loginKg" data-v="">كل الأسماء</button>` : h`<p class="muted hint">أو اضغط مبنى روضتك في المدينة.</p>`}<div class="names" id="names"></div>`);
+  const list = () => { const t = fold($('#q').value), r = g.people.filter(p => (!kg || p.kg === kg) && (!t || t.split(' ').every(w => fold(p.name).includes(w)))); $('#names').innerHTML = out(r.length ? r.map(p => h`<button data-a="pick" data-v="${p.code}">${face(p.code, p.name)}<span>${p.name}</span><small>${g.kgs.find(k => k.code === p.kg)?.name}</small></button>`) : h`<p class="muted">لا يوجد اسم مطابق. جرّب اللقب وحده.</p>`); };
   $('#q').oninput = list; list();
 }
 function stepCode(g, p) {
   S.login = { g, p };
-  $('#step').innerHTML = out(h`<form id="f-login" autocomplete="on"><div class="picked"><span class="face">${initials(p.name)}</span><b>${p.name}</b><button type="button" class="link" data-a="notMe">تغيير الاسم</button></div>
+  $('#step').innerHTML = out(h`<form id="f-login" autocomplete="on"><div class="picked">${face(p.code, p.name, 'xl')}<b>${p.name}</b><button type="button" class="link" data-a="notMe">تغيير الاسم</button></div>
   <label class="field"><span>رمز الدخول</span><div class="code"><input id="code" type="password" inputmode="numeric" autocomplete="current-password" maxlength="12" required><button type="button" class="round-btn" data-a="peek" aria-label="إظهار الرمز">${ico('eye')}</button></div></label>
   <p class="err" id="err" role="alert"></p><button class="btn big">دخول</button><button type="button" class="link" data-a="forgot">نسيت الرمز</button></form>`);
   if (matchMedia('(pointer:fine)').matches) $('#code').focus();
 }
+const codeForm = (keep) => h`<label class="field"><span>رمزي</span><div class="code"><input id="n1" type="text" inputmode="numeric" autocomplete="off" minlength="4" maxlength="20" pattern="[0-9]{4,20}" required></div></label><p class="err" id="err" role="alert"></p><button class="btn big">حفظ الرمز</button>${keep && h`<button type="button" class="btn ghost big" data-a="keepCode">أبقِ الرمز الحالي</button>`}`;
 function screenNewCode(nm = '') {
-  paint(store.get('people'));
-  $('#app').innerHTML = out(h`<main class="login"><div class="login-art">${abacusArt()}</div><div class="login-box"><h1>اختر رمزك الخاص</h1><p class="sub">${nm && h`مرحبًا ${nm}. `}من الآن تدخل بهذا الرمز، ولا يعرفه غيرك.</p><form id="f-new">
-  <label class="field"><span>الرمز الجديد (6 أرقام أو أكثر)</span><div class="code"><input id="n1" type="password" inputmode="numeric" autocomplete="new-password" maxlength="12" required><button type="button" class="round-btn" data-a="peek" aria-label="إظهار الرمز">${ico('eye')}</button></div></label>
-  <label class="field"><span>أعد كتابته</span><div class="code"><input id="n2" type="password" inputmode="numeric" autocomplete="new-password" maxlength="12" required></div></label><p class="err" id="err" role="alert"></p><button class="btn big">حفظ الرمز</button></form></div></main>`);
+  const g = store.get('people') || { kgs: [] }; paint(g);
+  $('#app').innerHTML = out(h`<main class="login">${scene(h`<div class="title"><h1>${nm ? 'أهلًا ' + nm : 'أهلًا بك'}</h1><p>${g.org_name}</p></div>${city(cityItems(g), 'none')}`, 'full')}<div class="login-box"><h2>اختر رمزك</h2><p class="muted hint">أي رمز تريده، من 4 أرقام فأكثر.</p><form id="f-new">${codeForm((S.typed || '').length >= 4)}</form></div></main>`);
 }
 function signOut(expired) {
   if (!expired && S.token) rpc('logout', { p_token: S.token }).catch(() => { });
@@ -190,9 +188,9 @@ function tabs() {
 }
 function shell() {
   paint(S.d.settings); const m = S.d.me;
-  $('#app').innerHTML = out(h`<header class="appbar"><a class="brand" href="#/"><img src="icons/icon.svg" alt="" width="34" height="34"><span>${S.d.settings.org_name}</span></a><span id="net" class="net ok" role="status"></span><a class="face" href="#/me" aria-label="حسابي: ${m.name}">${initials(m.name)}</a></header>
-  ${tabs().length > 1 && h`<nav class="tabs" aria-label="صفحات التطبيق">${tabs().map(([r, t, i]) => h`<a href="#/${r}" data-r="${r}">${ico(i)}<span>${t}</span></a>`)}</nav>`}<main id="main" tabindex="-1"></main>`);
-  badge();
+  $('#app').innerHTML = out(h`<header class="appbar"><a class="brand" href="#/"><img src="icons/icon.svg" alt="" width="40" height="40"><span>${S.d.settings.org_name}</span></a><span id="net" class="net ok" role="status"></span><a class="meface" href="#/me" aria-label="حسابي: ${m.name}">${face(m.code, m.name)}</a></header>
+  ${tabs().length > 1 && h`<nav class="tabs" aria-label="صفحات التطبيق">${tabs().map(([r, t, i]) => h`<a href="#/${r}" data-r="${r}" class="t-${i}"><i>${ico(i)}</i><span>${t}</span></a>`)}</nav>`}<main id="main" tabindex="-1"></main>`);
+  document.body.dataset.p ||= 'home'; badge();
 }
 const PAGES = { '': pageHome, visits: pageVisits, visit: pageVisit, results: pageResults, lessons: pageLessons, manage: pageManage, me: pageMe };
 let seq = 0;
@@ -204,8 +202,8 @@ async function route(soft) {
   const n = ++seq, main = $('#main'), y = scrollY;
   $$('.tabs a').forEach(x => { const on = x.dataset.r === (p === 'visit' ? 'visits' : p); on ? x.setAttribute('aria-current', 'page') : x.removeAttribute('aria-current'); });
   const slow = setTimeout(() => { if (n === seq && !soft) main.innerHTML = '<div class="boot"><i></i><i></i><i></i><i></i></div>'; }, 180);
-  try { const r = await PAGES[p](a, b); if (n !== seq || !S.d) return; main.innerHTML = out(r); main.dataset.p = p; play(main); PAGES[p].after?.(); if (soft) scrollTo(0, y); else { scrollTo(0, 0); main.focus({ preventScroll: true }); } }
-  catch (e) { if (n !== seq || !S.d) return; if (!e.key) console.error(e); main.innerHTML = out(empty(e.key === 'net' ? 'لا يوجد اتصال' : 'تعذّر فتح الصفحة', e.key === 'net' ? 'هذه الصفحة لم تُفتح من قبل على هذا الجهاز.' : T(e.key, e.info), h`<button class="btn" data-a="again">إعادة المحاولة</button>`)); }
+  try { const r = await PAGES[p](a, b); if (n !== seq || !S.d) return; main.innerHTML = out(r); document.body.dataset.p = p || 'home'; play(main); PAGES[p].after?.(); if (soft) scrollTo(0, y); else { scrollTo(0, 0); main.focus({ preventScroll: true }); } }
+  catch (e) { if (n !== seq || !S.d) return; if (!e.key) console.error(e); main.innerHTML = out(h`<div class="body top">${empty(e.key === 'net' ? 'لا يوجد اتصال' : 'تعذّر فتح الصفحة', e.key === 'net' ? 'هذه الصفحة لم تُفتح من قبل على هذا الجهاز.' : T(e.key, e.info), h`<button class="btn" data-a="again">إعادة المحاولة</button>`)}</div>`); }
   finally { clearTimeout(slow); }
 }
 addEventListener('hashchange', () => route());
@@ -221,34 +219,34 @@ async function pageHome() {
   const hour = new Date().getHours(), boss = m.gm || m.head;
   const mine = vis.filter(v => v.mine && !v.closed), alerts = res.filter(x => x.alert), late = prog.filter(c => c.late > 0).sort((a, b) => b.late - a.late);
   const teachers = S.d.staff.filter(s => s.teacher && s.active), noKg = teachers.filter(s => !s.kg).length, noClass = teachers.filter(s => s.kg && !S.d.classes.some(c => c.active && (c.teacher1 === s.code || c.teacher2 === s.code))).length;
-  const kgs = [...new Set(prog.map(c => c.kg))];
-  const wires = kgs.length > 1 ? S.d.kgs.filter(k => kgs.includes(k.code)).map((k, i) => { const c = prog.filter(x => x.kg === k.code), f = n => c.reduce((a, x) => a + x[n], 0); return { key: k.code, name: k.name, done: f('done'), total: f('total'), late: f('late'), color: S.d.activities[i % S.d.activities.length]?.color, act: 'kgLessons' }; })
-    : prog.map((c, i) => ({ key: c.class, name: c.name, done: c.done, total: c.total, late: c.late, color: S.d.activities[i % S.d.activities.length]?.color, act: 'classGo' }));
-  return h`<h1 class="hello">${hour < 12 ? 'صباح الخير' : 'مساء الخير'}، ${short(m.name)}</h1>
-  ${sup && h`${mine.length > 0 && h`<section><h2>زيارات لم تُغلق</h2>${mine.map(visitRow)}</section>`}${supList(vis, r)}`}
-  ${boss && h`<section><h2>${L('progress')}</h2>${wires.length ? abacus('home', wires, { scale: true }) : empty('لا توجد أقسام بعد', 'تظهر الأقسام هنا عندما تُضاف مع مربياتها.', may('class.manage') && h`<a class="btn" href="#/manage/classes">إضافة قسم</a>`)}</section>
-  ${(alerts.length > 0 || late.length > 0 || noKg > 0 || noClass > 0) && h`<section><h2>يحتاج متابعة</h2><div class="list">
-   ${alerts.map(a => h`<a class="row" href="#/results/${r}/${a.teacher}"><span class="mark-ico hot">${ico('alert')}</span><span class="grow">${T('gap.alert', { المربية: short(a.name), المعلمة: short(a.name), فرق: Math.round(a.gap) })}</span>${ico('go')}</a>`)}
-   ${late.slice(0, 5).map(c => h`<a class="row" href="#/lessons/${c.class}"><span class="mark-ico">${ico('lessons')}</span><span class="grow"><b>${c.name}</b><small>${name('kgs', c.kg)}. ${T('lesson.late', { عدد: c.late })}</small></span>${ico('go')}</a>`)}
-   ${late.length > 5 && h`<a class="row" href="#/lessons"><span class="grow">كل الأقسام المتأخرة: <b>${late.length}</b></span>${ico('go')}</a>`}
-   ${noKg > 0 && may('staff.manage') && h`<a class="row" href="#/manage/staff/nokg"><span class="mark-ico">${ico('manage')}</span><span class="grow"><b>${L('teacher', 1)} بلا روضة: ${noKg}</b><small>لا تمكن زيارتهن قبل تحديد الروضة.</small></span>${ico('go')}</a>`}
-   ${noClass > 0 && may('class.manage') && h`<a class="row" href="#/manage/classes"><span class="mark-ico">${ico('manage')}</span><span class="grow"><b>${L('teacher', 1)} بلا قسم: ${noClass}</b><small>لا تظهر لهن أنشطتهن قبل إسناد قسم.</small></span>${ico('go')}</a>`}</div></section>`}`}`;
+  const ks = S.d.kgs.filter(k => k.active), part = k => { const c = prog.filter(x => x.kg === k), t = c.reduce((n, x) => n + x.total, 0); return t ? c.reduce((n, x) => n + x.done, 0) / t : 0; }, acts = sumActs(prog), tk = teachers.length;
+  const net = store.get('people')?.kgs || [], items = (net.length >= ks.length ? net : ks).slice(0, 6).map(k => ks.some(x => x.code === k.code) ? { key: k.code, name: k.name, lit: part(k.code) } : { key: k.code, deco: true }), step = (n, of, t, sub, href, c, g) => h`<a class="step ${n >= of && of > 0 && 'ok'}" href="${href}" style="--c:${c}"><span class="step-n">${n}<small>من ${of}</small></span><b>${t}</b><small>${sub}</small><span class="fill"><i style="width:${of ? Math.min(100, n / of * 100) : 0}%"></i></span></a>`;
+  const setup = boss && tk > 0 && (noKg > 0 || !S.d.classes.length || (!vis.length && !sup));
+  return h`${scene(h`<div class="title"><h1>${hour < 12 ? 'صباح الخير' : 'مساء الخير'}</h1><p>${short(m.name)}</p></div>${city(items, 'kgGo')}`, 'hero')}<div class="body">
+  ${setup && h`<section><h2>لنكمل البناء</h2><div class="steps">${may('staff.manage') && step(tk - noKg, tk, 'روضة لكل مربية', 'حتى تزورها المشرفة', '#/manage/staff/nokg', '#E0402F')}${step(tk - noKg - noClass, tk, 'قسم لكل مربية', 'حتى ترى أنشطتها', '#/manage/classes', '#12894E')}${step(new Set(vis.filter(v => v.closed).map(v => v.teacher)).size, tk, 'زيارة لكل مربية', 'في ' + name('rounds', r), '#/visits', '#6A3DF0')}</div></section>`}
+  ${sup && h`${mine.length > 0 && h`<section><h2>زيارات لم تُغلق</h2><div class="list">${mine.map(visitRow)}</div></section>`}${supList(vis, r)}`}
+  ${boss && acts.length > 0 && h`<section><h2>${L('progress')}</h2><div class="yard">${buildings('home', acts.map(a => ({ ...a, act: 'goLessons' })))}</div></section>`}
+  ${boss && (alerts.length > 0 || late.length > 0) && h`<section><h2>يحتاج متابعة</h2><div class="list">
+   ${alerts.map(a => h`<a class="row" href="#/results/${r}/${a.teacher}">${face(a.teacher, a.name)}<span class="grow"><b>${short(a.name)}</b><small class="hot-t">الفرق بين المشرفات ${Math.round(a.gap)} نقطة</small></span>${ico('go')}</a>`)}
+   ${late.slice(0, 5).map(c => h`<a class="row" href="#/lessons/${c.class}"><span class="tile" style="--c:${kgColor(c.kg)}">${c.name.slice(-1)}</span><span class="grow"><b>${c.name}</b><small>${name('kgs', c.kg)}. ${T('lesson.late', { عدد: c.late })}</small></span>${ico('go')}</a>`)}
+   ${late.length > 5 && h`<a class="row" href="#/lessons"><span class="grow">كل الأقسام المتأخرة: <b>${late.length}</b></span>${ico('go')}</a>`}</div></section>`}</div>`;
 }
+const kgColor = k => KG_COLORS[((+String(k).slice(1) || 1) - 1) % 6];
 function supList(vis, r) {
   const t = S.d.staff.filter(s => s.visitable), mine = vis.filter(v => v.mine && v.round === r), rank = s => { const v = mine.filter(x => x.teacher === s.code); return v.some(x => !x.closed) ? 1 : v.length ? 2 : 0; };
   return h`<section><div class="head"><h2>${L('teacher', 1)}</h2>${roundsOpen().length > 0 && t.length > 0 && h`<button class="btn small" data-a="newVisit">${ico('plus')}زيارة جديدة</button>`}</div>
   ${S.d.rounds.length > 1 && chips('setRound', S.d.rounds.map(x => [x.code, x.name]), r, D('round'))}
-  ${t.length ? h`<div class="list">${t.sort((a, b) => rank(a) - rank(b)).map(s => { const v = mine.filter(x => x.teacher === s.code), o = v.find(x => !x.closed), c = v.filter(x => x.closed); return h`<button class="row" data-a="${o ? 'openVisit' : 'newVisit'}" data-v="${o ? o.id : s.code}"><span class="face s${rank(s)}">${initials(s.name)}</span><span class="grow"><b>${s.name}</b><small>${S.d.me.kg !== s.kg && name('kgs', s.kg) + '. '}${o ? 'زيارة مفتوحة' : c.length ? `زيارات مغلقة في هذه الجولة: ${c.length}` : 'لم تُزر في هذه الجولة'}</small></span>${c.length > 0 && h`<b class="num">${pct(c.reduce((a, x) => a + x.score, 0) / c.length)}</b>`}${ico('go')}</button>`; })}</div>` : empty('لا توجد مربيات لزيارتهن بعد', 'يظهرن هنا عندما تُحدَّد روضة كل مربية والروضات التي تزورينها.')}</section>`;
+  ${t.length ? h`<div class="list">${t.sort((a, b) => rank(a) - rank(b)).map(s => { const v = mine.filter(x => x.teacher === s.code), o = v.find(x => !x.closed), c = v.filter(x => x.closed); return h`<button class="row" data-a="${o ? 'openVisit' : 'newVisit'}" data-v="${o ? o.id : s.code}">${face(s.code, s.name, 's' + rank(s))}<span class="grow"><b>${s.name}</b><small>${S.d.me.kg !== s.kg && name('kgs', s.kg) + '. '}${o ? 'زيارة مفتوحة' : c.length ? `زيارات مغلقة في هذه الجولة: ${c.length}` : 'لم تُزر في هذه الجولة'}</small></span>${c.length > 0 && h`<b class="num">${pct(c.reduce((a, x) => a + x.score, 0) / c.length)}</b>`}${ico('go')}</button>`; })}</div>` : empty('لا توجد مربيات لزيارتهن بعد', 'يظهرن هنا عندما تُحدَّد روضة كل مربية والروضات التي تزورينها.')}</section>`;
 }
 
 /* ---------- الزيارات ---------- */
-const visitRow = v => h`<a class="row" href="#/visit/${v.id}"><span class="face ${v.closed ? 's2' : 's1'}">${initials(v.teacher_name)}</span><span class="grow"><b>${v.teacher_name}</b><small>${[!v.mine && 'المشرفة: ' + short(v.sup_name), name('kgs', v.kg), name('rounds', v.round), dDay(v.closed_at || v.opened_at)].filter(Boolean).join('، ')}</small></span>${v.hidden ? h`<span class="lockd" title="${MSG['visit.hidden']}">${ico('lock')}</span>` : v.closed ? h`<span class="score"><b class="num">${pct(v.score)}</b>${gradeTag(v.score)}</span>` : h`<span class="open">مفتوحة</span>`}</a>`;
+const visitRow = v => h`<a class="row" href="#/visit/${v.id}">${face(v.teacher, v.teacher_name, v.closed ? 's2' : 's1')}<span class="grow"><b>${v.teacher_name}</b><small>${[!v.mine && 'المشرفة: ' + short(v.sup_name), name('kgs', v.kg), name('rounds', v.round), dDay(v.closed_at || v.opened_at)].filter(Boolean).join('، ')}</small></span>${v.hidden ? h`<span class="lockd" title="${MSG['visit.hidden']}">${ico('lock')}</span>` : v.closed ? h`<span class="score"><b class="num">${pct(v.score)}</b>${gradeTag(v.score)}</span>` : h`<span class="open">مفتوحة</span>`}</a>`;
 async function pageVisits() {
   const f = S.view.visits ||= { r: '', kg: '', st: '' }, all = await get('visits_list', { p_round: null }), kgs = [...new Set(all.map(v => v.kg))], rs = [...new Set(all.map(v => v.round))];
   const l = all.filter(v => (!f.r || v.round === f.r) && (!f.kg || v.kg === f.kg) && (!f.st || (f.st === 'o') === !v.closed));
-  return h`<div class="head"><h1>${D('visit', 1)}</h1>${S.d.me.sup && roundsOpen().length > 0 && h`<button class="btn" data-a="newVisit">${ico('plus')}زيارة جديدة</button>`}</div>
+  const op = all.filter(v => !v.closed).length; return h`${band('visits', D('visit', 1), all.length ? `المغلقة ${all.length - op}، المفتوحة ${op}` : '', { act: S.d.me.sup && roundsOpen().length > 0 && h`<button class="btn white" data-a="newVisit">${ico('plus')}زيارة جديدة</button>` })}<div class="body">
   ${all.length > 0 && h`<div class="filters">${rs.length > 1 && chips('fRound', [['', 'كل الجولات'], ...S.d.rounds.filter(r => rs.includes(r.code)).map(r => [r.code, r.name])], f.r, D('round'))}${kgs.length > 1 && chips('fKg', [['', 'كل الروضات'], ...kgs.map(k => [k, name('kgs', k)])], f.kg, D('kg'))}${chips('fSt', [['', 'الكل'], ['o', 'المفتوحة'], ['c', 'المغلقة']], f.st, 'الحالة')}</div>`}
-  ${l.length ? h`<div class="list">${l.map(visitRow)}</div>` : all.length ? empty('لا توجد زيارات بهذا الاختيار') : empty('لم تبدأ الزيارات بعد', S.d.me.sup ? 'ابدئي بزيارة أول مربية.' : 'تظهر الزيارات هنا عندما تبدأ المشرفات.')}`;
+  ${l.length ? h`<div class="list">${l.map(visitRow)}</div>` : all.length ? empty('لا توجد زيارات بهذا الاختيار') : empty('لم تبدأ الزيارات بعد', S.d.me.sup ? 'ابدئي بزيارة أول مربية.' : 'تظهر الزيارات هنا عندما تبدأ المشرفات.')}</div>`;
 }
 function sheetNew(teacher) {
   const rs = roundsOpen(), t = S.d.staff.filter(s => s.visitable); S.nv = { t: teacher || (t.length === 1 ? t[0].code : ''), r: rs.length === 1 ? rs[0].code : '' };
@@ -265,17 +263,18 @@ async function pageVisit(id) {
   return v.closed || !v.mine ? visitResult(v) : visitEdit(v);
 }
 const crumbs = (href, t) => h`<a class="crumb" href="${href}">${ico('back')}${t}</a>`;
-const visitHead = v => h`${crumbs('#/visits', D('visit', 1))}<h1>${v.teacher_name}</h1><p class="muted">${[name('kgs', v.kg), v.class && name('classes', v.class), !v.mine && 'المشرفة: ' + v.sup_name, v.code].filter(Boolean).join('، ')}</p>`;
+const visitHead = v => band('visits', v.teacher_name, [name('kgs', v.kg), v.class && name('classes', v.class), !v.mine && 'المشرفة: ' + short(v.sup_name)].filter(Boolean).join('، '), { back: crumbs('#/visits', D('visit', 1)) });
+const STEP = ['#FF5A4E', '#FF8A1F', '#FFC21A', '#7CC932', '#1DB96A'], markVars = (m, v) => { const k = (m ?? v.min) - v.min, n = v.max - v.min; return `--k:${k};--n:${n + 1};--m:${STEP[Math.round(k / n * 4)]}`; };
 const groupAxes = m => { const g = []; m.forEach(x => { let a = g.find(y => y.n === x.axis); if (!a) g.push(a = { n: x.axis, l: [] }); a.l.push(x); }); return g; };
 function visitEdit(v) {
   const rs = S.d.rounds.filter(r => r.active || r.code === v.round), scale = Array.from({ length: v.max - v.min + 1 }, (_, i) => v.min + i), cs = S.d.classes.filter(c => c.active && (c.teacher1 === v.teacher || c.teacher2 === v.teacher));
-  return h`<div class="visit">${visitHead(v)}<section class="plain"><h2>${D('round')}</h2>${chips('vRound', rs.map(r => [r.code, r.name]), v.round, D('round'))}${cs.length > 1 && h`<h2>${D('class')}</h2>${chips('vClass', cs.map(c => [c.code, c.name]), v.class, D('class'))}`}</section>
+  return h`${visitHead(v)}<div class="body visit"><section class="plain"><h2>${D('round')}</h2>${chips('vRound', rs.map(r => [r.code, r.name]), v.round, D('round'))}${cs.length > 1 && h`<h2>${D('class')}</h2>${chips('vClass', cs.map(c => [c.code, c.name]), v.class, D('class'))}`}</section>
   <section><div class="head"><h2>${D('session', 1)}</h2><button class="btn small ghost" data-a="sess">${ico('plus')}إضافة حصة</button></div><div id="sess">${sessRows(v, true)}</div></section>
-  ${groupAxes(v.marks).map(a => h`<section class="axis"><div class="head"><h2>${a.n}</h2><span class="muted" data-axis="${a.n}">${a.l.filter(x => x.mark != null).length}/${a.l.length}</span></div>${a.l.map(x => h`<div class="item" id="i-${x.item}"><p id="t-${x.item}">${x.text}${x.weight === 3 && h` <span class="key-item">أساسي</span>`}</p><div class="marks" role="radiogroup" aria-labelledby="t-${x.item}">${scale.map(n => h`<button role="radio" aria-checked="${String(x.mark === n)}" class="${x.mark != null && n <= x.mark ? 'f' : ''}" data-a="mark" data-i="${x.item}" data-v="${n}" style="--s:${(n - v.min) / (v.max - v.min) * 100}">${n}</button>`)}</div></div>`)}</section>`)}
+  ${groupAxes(v.marks).map(a => h`<section class="axis"><div class="head"><h2>${a.n}</h2><span class="muted" data-axis="${a.n}">${a.l.filter(x => x.mark != null).length}/${a.l.length}</span></div>${a.l.map(x => h`<div class="item" id="i-${x.item}"><p id="t-${x.item}">${x.text}${x.weight === 3 && h` <span class="key-item">أساسي</span>`}</p><div class="marks ${x.mark != null && 'has'}" role="radiogroup" aria-labelledby="t-${x.item}" style="${markVars(x.mark, v)}">${scale.map((n, i) => h`<button role="radio" aria-checked="${String(x.mark === n)}" class="${x.mark != null && n <= x.mark ? 'f' : ''}" data-a="mark" data-i="${x.item}" data-v="${n}" style="--h:${i}">${n}</button>`)}<i class="hop" aria-hidden="true"></i></div></div>`)}</section>`)}
   ${v.marks.every(x => x.mark == null) && !v.log?.length && h`<button class="link danger" data-a="cancelVisit">حذف هذه الزيارة</button>`}
   <div class="dock"><div class="dock-beads" aria-hidden="true">${v.marks.map(x => h`<i data-b="${x.item}" class="${x.mark != null && 'f'}"></i>`)}</div><span id="left"></span><button class="btn" data-a="closeVisit">إغلاق الزيارة</button></div></div>`;
 }
-const sessRows = (v, ed) => v.sessions.length ? h`<div class="list">${v.sessions.map((s, i) => h`<${{ html: ed ? `button data-a="sess" data-v="${i}"` : 'div' }} class="row"><span class="day"><b>${new Date(s.date + 'T12:00').getDate()}</b>${fmt({ month: 'short' }).format(new Date(s.date + 'T12:00'))}</span><span class="grow"><b>${s.activity ? name('activities', s.activity) : L('session') + ' ' + (i + 1)}</b><small>${[s.from && `${s.from.slice(0, 5)}${s.to ? ' إلى ' + s.to.slice(0, 5) : ''}`, s.title].filter(Boolean).join('، ')}</small></span>${ed && ico('edit')}</${{ html: ed ? 'button' : 'div' }}>`)}</div>` : h`<p class="muted pad">${ed ? 'أضيفي حصة واحدة على الأقل قبل إغلاق الزيارة.' : ''}</p>`;
+const sessRows = (v, ed) => v.sessions.length ? h`<div class="list">${v.sessions.map((s, i) => h`<${{ html: ed ? `button data-a="sess" data-v="${i}"` : 'div' }} class="row"><span class="dchip"><b>${new Date(s.date + 'T12:00').getDate()}</b>${fmt({ month: 'short' }).format(new Date(s.date + 'T12:00'))}</span><span class="grow"><b>${s.activity ? name('activities', s.activity) : L('session') + ' ' + (i + 1)}</b><small>${[s.from && `${s.from.slice(0, 5)}${s.to ? ' إلى ' + s.to.slice(0, 5) : ''}`, s.title].filter(Boolean).join('، ')}</small></span>${ed && ico('edit')}</${{ html: ed ? 'button' : 'div' }}>`)}</div>` : h`<p class="muted pad">${ed ? 'أضيفي حصة واحدة على الأقل قبل إغلاق الزيارة.' : ''}</p>`;
 pageVisit.after = () => { if (S.v && S.v.mine && !S.v.closed) left(); };
 function left() { const v = S.v, n = v.marks.filter(x => x.mark == null).length; $('#left').textContent = n ? `بقي ${n}` : v.sessions.length ? 'اكتمل التنقيط' : 'بقيت الحصة'; }
 function saveVisit(part) { store.set('draft:' + S.v.id, S.v); push('visit_save', { p_id: S.v.id, ...part }); }
@@ -290,33 +289,33 @@ async function sheetSess(i) {
 const isoToday = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Algiers' }).format(new Date());
 const axisScore = (l, v) => { const w = l.reduce((a, x) => a + x.weight * (v.max - v.min), 0); return w ? l.reduce((a, x) => a + (x.mark - v.min) * x.weight, 0) / w * 100 : 0; };
 function visitResult(v) {
-  if (!v.marks) return h`${visitHead(v)}${empty('الزيارة ما زالت مفتوحة', 'تظهر النتيجة بعد أن تغلقها المشرفة.')}`;
+  if (!v.marks) return h`${visitHead(v)}<div class="body">${empty('الزيارة ما زالت مفتوحة', 'تظهر النتيجة بعد أن تغلقها المشرفة.')}</div>`;
   const re = (v.log || []).filter(x => x.action !== 'open' && x.action !== 'close'), act = { mark: x => `${v.marks.find(m => m.item === x.item)?.text}: من ${x.old} إلى ${x.new ?? 'فارغ'}`, reopen: () => 'أعاد فتح الزيارة', round: x => `غيّر الجولة من ${name('rounds', x.old)} إلى ${name('rounds', x.new)}` };
-  return h`${visitHead(v)}<section class="result"><div class="big-score"><b style="--g:${gradeOf(v.score).color}">${pct(v.score)}</b>${gradeTag(v.score)}</div>${gauge([{ v: v.score, name: v.sup_name }])}<p class="muted">${name('rounds', v.round)}، أُغلقت في ${dFull(v.closed_at)}</p>
+  return h`${visitHead(v)}<div class="body"><section class="result">${archScore(v.score, S.d.grades, [], { text: pct(v.score) })}<p class="muted">${name('rounds', v.round)}، أُغلقت في ${dFull(v.closed_at)}</p>
   <div class="acts">${v.can_print && h`<button class="btn" data-a="printVisit">${ico('print')}طباعة التقرير</button>`}${v.can_reopen && h`<button class="btn ghost" data-a="reopen">إعادة فتح</button>`}</div></section>
   ${groupAxes(v.marks).map(a => h`<section class="axis"><div class="head"><h2>${a.n}</h2><b class="num">${pct(axisScore(a.l, v))}</b></div>${a.l.map(x => h`<div class="item ro"><p>${x.text}</p><span class="pips" role="img" aria-label="${x.mark} من ${v.max}" style="--s:${(x.mark - v.min) / (v.max - v.min) * 100}">${Array.from({ length: v.max - v.min + 1 }, (_, i) => h`<i class="${v.min + i <= x.mark && 'f'}"></i>`)}<b>${x.mark}</b></span></div>`)}</section>`)}
-  <section><h2>${D('session', 1)}</h2>${sessRows(v)}</section>${re.length > 0 && h`<section><h2>التعديلات</h2><ul class="log">${re.map(x => h`<li><b>${short(x.by)}</b> ${act[x.action]?.(x) || x.action}<small>${dFull(x.at)}</small></li>`)}</ul></section>`}`;
+  <section><h2>${D('session', 1)}</h2>${sessRows(v)}</section>${re.length > 0 && h`<section><h2>التعديلات</h2><ul class="log">${re.map(x => h`<li><b>${short(x.by)}</b> ${act[x.action]?.(x) || x.action}<small>${dFull(x.at)}</small></li>`)}</ul></section>`}</div>`;
 }
 
 /* ---------- نتائج الجولة ---------- */
 async function pageResults(r, t) {
-  r ||= curRound(); if (!r) return h`<h1>النتائج</h1>${empty('لا توجد جولات', 'تُضاف الجولات من ورقة «الجولات» في ملف الإعدادات.')}`;
+  r ||= curRound(); if (!r) return h`${band('results', 'النتائج')}<div class="body">${empty('لا توجد جولات', 'تُضاف الجولات من ورقة «الجولات» في ملف الإعدادات.')}</div>`;
   const all = await get('round_results', { p_round: r }); if (t) return resultOne(r, all.find(x => x.teacher === t));
   const f = S.view.rkg || '', kgs = [...new Set(all.map(x => x.kg))], l = all.filter(x => !f || x.kg === f).sort((a, b) => (b.avg ?? -1) - (a.avg ?? -1)), seen = l.filter(x => !x.hidden);
-  return h`<h1>نتائج ${name('rounds', r)}</h1><div class="filters">${S.d.rounds.length > 1 && chips('rRound', S.d.rounds.map(x => [x.code, x.name]), r, D('round'))}${kgs.length > 1 && chips('rKg', [['', 'كل الروضات'], ...kgs.map(k => [k, name('kgs', k)])], f, D('kg'))}</div>
-  ${l.length ? h`${seen.length > 1 && h`<p class="lead">${L('teacher', 1)}: <b>${l.length}</b>، ومتوسطهن <b>${pct(seen.reduce((a, x) => a + x.avg, 0) / seen.length)}</b></p>`}<div class="list">${l.map(x => h`<a class="row tall" href="#/results/${r}/${x.teacher}"><span class="grow"><span class="head"><b>${x.name}</b>${x.hidden ? h`<span class="lockd">${ico('lock')}</span>` : h`<span class="score"><b class="num">${pct(x.avg)}</b>${gradeTag(x.avg)}</span>`}</span><small>${name('kgs', x.kg)}، ${x.sups.map(s => short(s.name)).join(' و')}</small>${x.hidden ? h`<small>${MSG['visit.hidden']}</small>` : gauge(x.sups.map(s => ({ v: s.avg, name: s.name, tag: s.name[0] })), x.avg)}${x.alert && h`<small class="hot-t">${ico('alert')}الفرق بين المشرفات ${Math.round(x.gap)} نقطة</small>`}</span></a>`)}</div>` : empty('لا توجد زيارات مغلقة في هذه الجولة', 'تظهر النتيجة والمقارنة بعد إغلاق أول زيارة.')}`;
+  return h`${band('results', 'النتائج', name('rounds', r))}<div class="body"><div class="filters">${S.d.rounds.length > 1 && chips('rRound', S.d.rounds.map(x => [x.code, x.name]), r, D('round'))}${kgs.length > 1 && chips('rKg', [['', 'كل الروضات'], ...kgs.map(k => [k, name('kgs', k)])], f, D('kg'))}</div>
+  ${l.length ? h`${seen.length > 1 && h`<p class="lead">${L('teacher', 1)}: <b>${l.length}</b>، ومتوسطهن <b>${pct(seen.reduce((a, x) => a + x.avg, 0) / seen.length)}</b></p>`}<div class="list">${l.map(x => h`<a class="row tall" href="#/results/${r}/${x.teacher}">${face(x.teacher, x.name)}<span class="grow"><span class="head"><b>${x.name}</b>${x.hidden ? h`<span class="lockd">${ico('lock')}</span>` : h`<span class="score"><b class="num">${pct(x.avg)}</b>${gradeTag(x.avg)}</span>`}</span><small>${name('kgs', x.kg)}، ${x.sups.map(s => short(s.name)).join(' و')}</small>${x.hidden ? h`<small>${MSG['visit.hidden']}</small>` : gauge(x.sups.map(s => ({ v: s.avg, name: s.name, tag: s.name[0] })), x.avg)}${x.alert && h`<small class="hot-t">${ico('alert')}الفرق بين المشرفات ${Math.round(x.gap)} نقطة</small>`}</span></a>`)}</div>` : empty('لا توجد زيارات مغلقة في هذه الجولة', 'تظهر النتيجة والمقارنة بعد إغلاق أول زيارة.')}</div>`;
 }
 async function resultOne(r, x) {
-  const head = crumbs('#/results/' + r, 'النتائج'); if (!x) return h`${head}${empty('لا توجد نتيجة لهذه المربية في هذه الجولة')}`;
-  if (x.hidden) return h`${head}<h1>${x.name}</h1>${empty('النتيجة مخفية الآن', MSG['visit.hidden'])}`;
+  const back = crumbs('#/results/' + r, 'النتائج'); if (!x) return h`${band('results', 'النتائج', '', { back })}<div class="body">${empty('لا توجد نتيجة لهذه المربية في هذه الجولة')}</div>`; const head = band('results', x.name, name('kgs', x.kg) + '، ' + name('rounds', r), { back });
+  if (x.hidden) return h`${head}<div class="body">${empty('النتيجة مخفية الآن', MSG['visit.hidden'])}</div>`;
   const vis = (await get('visits_list', { p_round: null })).filter(v => v.teacher === x.teacher && v.round === r && v.closed);
   const full = await Promise.all(vis.map(v => get('visit_get', { p_id: v.id }))); S.res = { r, x, full };
   const by = x.sups.map(s => ({ ...s, v: full.filter(v => v.sup === s.sup) })), m = (s, i) => { const a = s.v.map(v => v.marks.find(k => k.item === i)?.mark).filter(n => n != null); return a.length ? a.reduce((p, n) => p + n, 0) / a.length : null; }, base = allItems(full);
-  return h`${head}<h1>${x.name}</h1><p class="muted">${name('kgs', x.kg)}، ${name('rounds', r)}</p><section class="result"><div class="big-score"><b style="--g:${gradeOf(x.avg).color}">${pct(x.avg)}</b>${gradeTag(x.avg)}</div>${gauge(x.sups.map(s => ({ v: s.avg, name: s.name, tag: s.name[0] })), x.avg)}
+  const supC = [P.blue, P.red, P.violet, P.orange, P.teal]; return h`${head}<div class="body"><section class="result">${archScore(x.avg, S.d.grades, x.sups.length > 1 ? x.sups.map((s, i) => ({ v: s.avg, tag: s.name[0], color: supC[i % 5] })) : [], { text: pct(x.avg) })}
   ${x.alert && h`<p class="hot-t">${ico('alert')}${T('gap.alert', { المربية: short(x.name), المعلمة: short(x.name), فرق: Math.round(x.gap) })}</p>`}
-  <div class="list flat">${x.sups.map(s => h`<div class="row"><span class="face s2">${s.name[0]}</span><span class="grow"><b>${s.name}</b><small>زيارات مغلقة: ${s.visits}</small></span><b class="num">${pct(s.avg)}</b></div>`)}</div><div class="acts">${vis.some(v => v.can_print) && h`<button class="btn" data-a="sheetPrint">${ico('print')}طباعة التقرير</button>`}</div></section>
+  <div class="list flat">${x.sups.map((s, i) => h`<div class="row"><span class="tile round" style="--c:${supC[i % 5]}">${s.name[0]}</span><span class="grow"><b>${s.name}</b><small>زيارات مغلقة: ${s.visits}</small></span><b class="num">${pct(s.avg)}</b></div>`)}</div><div class="acts">${vis.some(v => v.can_print) && h`<button class="btn" data-a="sheetPrint">${ico('print')}طباعة التقرير</button>`}</div></section>
   ${groupAxes(base).map(a => h`<section class="axis"><h2>${a.n}</h2><table class="cmp"><thead><tr><th>${D('item')}</th>${by.map(s => h`<th title="${s.name}">${short(s.name)}</th>`)}</tr></thead><tbody>${a.l.map(i => { const c = by.map(s => m(s, i.item)), ok = c.filter(n => n != null), far = ok.length > 1 && Math.max(...ok) - Math.min(...ok) >= 2; return h`<tr class="${far && 'far'}"><td>${i.text}</td>${c.map(n => h`<td><b>${n == null ? '' : Math.round(n * 10) / 10}</b></td>`)}</tr>`; })}</tbody></table></section>`)}
-  <section><h2>${D('visit', 1)}</h2><div class="list">${vis.map(visitRow)}</div></section>`;
+  <section><h2>${D('visit', 1)}</h2><div class="list">${vis.map(visitRow)}</div></section></div>`;
 }
 const allItems = full => { const s = new Map(); full.forEach(v => v.marks.forEach(m => s.has(m.item) || s.set(m.item, m))); return [...s.values()]; };
 
@@ -325,30 +324,31 @@ async function pageLessons(c) {
   const prog = await get('progress'), me = S.d.me;
   if (!c && prog.length === 1) c = prog[0].class;
   if (!c) {
-    const f = S.view.lkg || '', kgs = [...new Set(prog.map(x => x.kg))], l = prog.filter(x => !f || x.kg === f);
-    return h`<h1>${L('progress')}</h1>${kgs.length > 1 && chips('lKg', [['', 'كل الروضات'], ...kgs.map(k => [k, name('kgs', k)])], f, D('kg'))}
-    ${l.length ? h`<div class="list">${l.map(x => h`<a class="row" href="#/lessons/${x.class}"><span class="grow"><b>${x.name}</b><small>${[kgs.length > 1 && name('kgs', x.kg), name('levels', x.level), teacherName(x)].filter(Boolean).join('، ')}</small><span class="bar"><i style="width:${x.total ? x.done / x.total * 100 : 0}%"></i></span></span><span class="score"><b class="num ltr">${x.done}/${x.total}</b>${x.late > 0 && h`<span class="late">متأخر ${x.late}</span>`}</span>${ico('go')}</a>`)}</div>` : empty(me.teacher ? 'لم يُسند إليك قسم بعد' : 'لا توجد أقسام بعد', me.teacher ? 'تظهر أنشطتك هنا عندما تُسند إليك المديرة قسمًا.' : 'تظهر السيرورة عندما تُضاف الأقسام مع مربياتها.', may('class.manage') && h`<a class="btn" href="#/manage/classes">إضافة قسم</a>`)}`;
+    const kgs = [...new Set(prog.map(x => x.kg))], f = kgs.includes(S.view.lkg) ? S.view.lkg : '', l = prog.filter(x => !f || x.kg === f);
+    return h`${band('lessons', L('progress'), prog.length ? `الأقسام ${prog.length}` : '')}<div class="body">${kgs.length > 1 && chips('lKg', [['', 'كل الروضات'], ...kgs.map(k => [k, name('kgs', k)])], f, D('kg'))}
+    ${l.length ? h`<div class="list">${l.map(x => h`<a class="row" href="#/lessons/${x.class}"><span class="tile" style="--c:${kgColor(x.kg)}">${x.name.slice(-1)}</span><span class="grow"><b>${x.name}</b><small>${[kgs.length > 1 && name('kgs', x.kg), name('levels', x.level), teacherName(x)].filter(Boolean).join('، ')}</small><span class="bar"><i style="width:${x.total ? x.done / x.total * 100 : 0}%"></i></span></span><span class="score"><b class="num ltr">${x.done}/${x.total}</b>${x.late > 0 && h`<span class="late">متأخر ${x.late}</span>`}</span>${ico('go')}</a>`)}</div>` : empty(me.teacher ? 'لم يُسند إليك قسم بعد' : 'لا توجد أقسام بعد', me.teacher ? 'تظهر أنشطتك هنا عندما تُسند إليك المديرة قسمًا.' : 'تظهر السيرورة عندما تُضاف الأقسام مع مربياتها.', may('class.manage') && h`<a class="btn" href="#/manage/classes">إضافة قسم</a>`)}</div>`;
   }
   const d = await get('class_lessons', { p_class: c }), info = prog.find(x => x.class === c) || by('classes', c); Q.filter(o => o.fn === 'lesson_set' && o.a.p_class === c).forEach(o => { const l = d.lessons.find(x => x.code === o.a.p_lesson); if (l) { l.done_on = o.a.p_date; if (l.done_on) l.late = false; } });
   S.cl = { c, d, info }; const ms = MONTHS.filter(m => d.lessons.some(l => l.month === m)), now = new Date().getMonth() + 1; if (S.view.lc !== c) { S.view.lc = c; S.view.act = ''; S.view.month = ms.includes(now) ? now : ms.at(-1); }
-  return h`${prog.length > 1 && crumbs('#/lessons', L('progress'))}<h1>${info.name || ''}</h1><p class="muted">${[name('kgs', info.kg || info.kg_code), name('levels', info.level || info.level_code), !onlyTeacher() && teacherName(info)].filter(Boolean).join('، ')}</p><div id="lessons">${lessonsBody()}</div>`;
+  return h`${scene(h`<div class="title">${prog.length > 1 && crumbs('#/lessons', L('progress'))}<h1>${info.name || ''}</h1><p>${[name('kgs', info.kg || info.kg_code), name('levels', info.level || info.level_code), !onlyTeacher() && teacherName(info)].filter(Boolean).join('، ')}</p></div><div id="street"></div>`, 'work')}<div class="body" id="lessons"></div>`;
 }
+pageLessons.after = () => { if ($('#street')) drawLessons(); };
 const teacherName = x => [x.teacher1, x.teacher2].filter(Boolean).map(t => short(name('staff', t))).join(' و');
+const wires = () => { const { d } = S.cl, w = S.view; return S.d.activities.filter(a => d.lessons.some(l => l.activity === a.code)).map(a => { const x = d.lessons.filter(y => y.activity === a.code); return { key: a.code, name: a.name, color: a.color, total: x.length, done: x.filter(y => y.done_on).length, late: x.filter(y => y.late && !y.done_on).length, act: 'fAct', on: !w.act || w.act === a.code }; }); };
 function lessonsBody() {
-  const { d, c } = S.cl, w = S.view, acts = S.d.activities.filter(a => d.lessons.some(l => l.activity === a.code)), ms = MONTHS.filter(m => d.lessons.some(l => l.month === m)), l = d.lessons.filter(x => x.month === w.month && (!w.act || x.activity === w.act));
-  return h`${abacus('c' + c, acts.map(a => { const x = d.lessons.filter(y => y.activity === a.code); return { key: a.code, name: a.name, color: a.color, total: x.length, done: x.filter(y => y.done_on).length, late: x.filter(y => y.late && !y.done_on).length, act: 'fAct', on: !w.act || w.act === a.code }; }), { tight: true })}
-  <div class="months" role="group" aria-label="الشهر">${ms.map(m => { const x = d.lessons.filter(y => y.month === m), n = x.filter(y => y.done_on).length; return h`<button data-a="month" data-v="${m}" aria-pressed="${String(m === w.month)}"><b>${monthName(m)}</b><small class="ltr">${n}/${x.length}</small></button>`; })}</div>
-  ${w.act && h`<p class="lead">${name('activities', w.act)} فقط. <button class="link" data-a="fAct" data-v="${w.act}">إظهار الكل</button></p>`}
-  ${acts.filter(a => l.some(x => x.activity === a.code)).map(a => h`<section class="act" style="--c:${a.color}"><h2>${a.name}</h2>${l.filter(x => x.activity === a.code).map(x => { const inner = h`<span class="bead ${x.done_on && 'd'}">${x.done_on && ico('check')}</span><span class="grow"><b>${x.title}</b>${x.done_on ? h`<small>أُنجز في ${dDay(x.done_on)}${!d.can_log && x.by ? '، ' + short(x.by) : ''}</small>` : x.late && h`<small class="late">متأخر</small>`}</span>${x.locked && ico('lock')}`; return d.can_log ? h`<button class="lesson" data-a="lesson" data-v="${x.code}">${inner}</button>` : h`<div class="lesson">${inner}</div>`; })}</section>`)}`;
+  const { d } = S.cl, w = S.view, acts = S.d.activities.filter(a => d.lessons.some(l => l.activity === a.code)), ms = MONTHS.filter(m => d.lessons.some(l => l.month === m)), l = d.lessons.filter(x => x.month === w.month && (!w.act || x.activity === w.act));
+  return h`<div class="months" role="group" aria-label="الشهر">${ms.map((m, i) => { const x = d.lessons.filter(y => y.month === m), n = x.filter(y => y.done_on).length; return h`<button data-a="month" data-v="${m}" aria-pressed="${String(m === w.month)}" style="--f:${x.length ? n / x.length : 0};--c:${Object.values(P)[i % 8]}"><span class="door"><i></i><b>${n}/${x.length}</b></span>${monthName(m)}</button>`; })}</div>
+  ${w.act && h`<p class="lead">${name('activities', w.act)} فقط. <button class="link" data-a="fAct" data-v="${w.act}">إظهار كل الأنشطة</button></p>`}
+  ${acts.filter(a => l.some(x => x.activity === a.code)).map(a => h`<section class="act" style="--c:${a.color}"><h2>${glyph(a.code, a.color, 'badge')}${a.name}</h2><div class="cards">${l.filter(x => x.activity === a.code).map(x => { const inner = h`<span class="cube">${x.done_on && ico('check')}</span><span class="grow"><b>${x.title}</b>${x.done_on ? h`<small>${dDay(x.done_on)}${!d.can_log && x.by ? '، ' + short(x.by) : ''}</small>` : x.late && h`<small class="late">متأخر</small>`}</span>${x.locked && ico('lock')}`, k = `lesson ${x.done_on ? 'd' : ''}`; return d.can_log ? h`<button class="${k}" data-a="lesson" data-v="${x.code}">${inner}</button>` : h`<div class="${k}">${inner}</div>`; })}</div></section>`)}`;
 }
-function drawLessons() { const b = $('#lessons'); if (b) { b.innerHTML = out(lessonsBody()); play(b); } }
+function drawLessons() { const b = $('#lessons'); if (!b || !$('#street')) return; $('#street').innerHTML = out(buildings('c' + S.cl.c, wires())); const y = $('.months', b)?.scrollLeft; b.innerHTML = out(lessonsBody()); if (y != null) $('.months', b).scrollLeft = y; else play(b); }
 function sheetLesson(code) {
   const x = S.cl.d.lessons.find(l => l.code === code); if (x.locked) return toast(T('lesson.locked', { أيام: S.d.settings.edit_days }), true);
   sheet(x.title, h`<form id="f-lesson" data-v="${code}"><p class="muted">${name('activities', x.activity)}، ${monthName(x.month)}</p><label class="field"><span>تاريخ الإنجاز</span><input type="date" id="l-d" required max="${isoToday()}" min="${S.d.settings.season.slice(0, 4)}-09-01" value="${x.done_on || isoToday()}"></label><button class="btn big">${x.done_on ? 'حفظ التاريخ' : 'تسجيل الإنجاز'}</button>${x.done_on && h`<button type="button" class="link danger" data-a="undoLesson" data-v="${code}">لم يُنجز بعد، ألغِ التسجيل</button>`}</form>`);
 }
 function setLesson(code, date) {
   const x = S.cl.d.lessons.find(l => l.code === code), was = x.done_on; x.done_on = date; if (date) x.late = false;
-  store.set('c:class_lessons:' + JSON.stringify({ p_class: S.cl.c }), S.cl.d); forget('progress'); push('lesson_set', { p_class: S.cl.c, p_lesson: code, p_date: date }); closeSheet(); drawLessons(); toast(date ? (was ? 'حُفظ التاريخ.' : T('lesson.done')) : 'أُلغي التسجيل.');
+  store.set('c:class_lessons:' + JSON.stringify({ p_class: S.cl.c }), S.cl.d); forget('progress'); push('lesson_set', { p_class: S.cl.c, p_lesson: code, p_date: date }); closeSheet(); drawLessons(); if (date && !was) { const m = S.cl.d.lessons.filter(l => l.month === S.view.month), all = m.every(l => l.done_on); party(innerWidth / 2, 260, all ? 70 : 24); } toast(date ? (was ? 'حُفظ التاريخ.' : T('lesson.done')) : 'أُلغي التسجيل.');
 }
 
 /* ---------- الإدارة ---------- */
@@ -356,12 +356,12 @@ const ROLES = [['gm', 'gm'], ['head', 'head'], ['sup', 'sup'], ['teacher', 'teac
 async function pageManage(tab, f) {
   const t = [['staff', 'الموظفون', ['staff.manage', 'teacher.manage', 'code.reset']], ['classes', D('class', 1), ['class.manage']], ['scopes', L('sup', 1), ['assign.manage']], ['kgs', D('kg', 1), ['kg.manage']]].filter(x => x[2].some(k => may(k))); tab = t.some(x => x[0] === tab) ? tab : t[0][0]; S.view.tab = tab;
   const body = { staff: mStaff, classes: mClasses, scopes: mScopes, kgs: mKgs }[tab](f);
-  return h`<h1>الإدارة</h1><div class="seg" role="group">${t.map(x => h`<a href="#/manage/${x[0]}" aria-current="${x[0] === tab ? 'page' : 'false'}">${x[1]}</a>`)}</div>${body}`;
+  return h`${band('manage', 'الإدارة')}<div class="body"><div class="seg" role="group">${t.map(x => h`<a href="#/manage/${x[0]}" aria-current="${x[0] === tab ? 'page' : 'false'}">${x[1]}</a>`)}</div>${body}</div>`;
 }
 function mStaff(f) {
   const v = S.view.ms ||= { q: '', kg: '' }; if (f === 'nokg') v.kg = '-'; const list = S.d.staff.filter(s => s.code);
   const kgs = [...new Set(list.map(s => s.kg).filter(Boolean))], no = list.some(s => !s.kg && !s.gm);
-  pageManage.after = () => { const q = $('#mq'); if (!q) return; const go = () => { v.q = q.value; const t = fold(q.value), l = list.filter(s => (!v.kg || (v.kg === '-' ? !s.kg && !s.gm : s.kg === v.kg)) && (!t || t.split(' ').every(w => fold(s.name).includes(w)))); $('#ml').innerHTML = out(l.length ? l.map(s => h`<button class="row ${!s.active && 'off'}" data-a="staff" data-v="${s.code}"><span class="face ${s.entered ? 's2' : 's0'}">${initials(s.name)}</span><span class="grow"><b>${s.name}</b><small>${[rolesOf(s), s.kg ? name('kgs', s.kg) : !s.gm && 'بلا روضة', !s.active && 'متوقفة', s.entered === false && 'لم تدخل بعد'].filter(Boolean).join('، ')}</small></span>${ico('go')}</button>`) : h`<p class="muted pad">لا يوجد اسم مطابق.</p>`); }; q.oninput = go; go(); };
+  pageManage.after = () => { const q = $('#mq'); if (!q) return; const go = () => { v.q = q.value; const t = fold(q.value), l = list.filter(s => (!v.kg || (v.kg === '-' ? !s.kg && !s.gm : s.kg === v.kg)) && (!t || t.split(' ').every(w => fold(s.name).includes(w)))); $('#ml').innerHTML = out(l.length ? l.map(s => h`<button class="row ${!s.active && 'off'}" data-a="staff" data-v="${s.code}">${face(s.code, s.name)}<span class="grow"><b>${s.name}</b><small>${[rolesOf(s), s.kg ? name('kgs', s.kg) : !s.gm && 'بلا روضة', !s.active && 'متوقفة', s.entered === false && 'لم تدخل بعد'].filter(Boolean).join('، ')}</small></span>${ico('go')}</button>`) : h`<p class="muted pad">لا يوجد اسم مطابق.</p>`); }; q.oninput = go; go(); };
   return h`<div class="head"><div class="search">${ico('search')}<input id="mq" type="search" placeholder="ابحث بالاسم" aria-label="ابحث بالاسم" value="${v.q}"></div><button class="btn" data-a="staff">${ico('plus')}إضافة</button></div>${(kgs.length > 1 || no) && chips('mKg', [['', 'الكل'], ...(no ? [['-', 'بلا روضة']] : []), ...kgs.sort().map(k => [k, name('kgs', k)])], v.kg, D('kg'))}<div class="list" id="ml"></div>`;
 }
 const rolesOf = s => ROLES.filter(r => s[r[0]]).map(r => L(r[1])).join(' و');
@@ -374,7 +374,7 @@ function sheetStaff(code) {
 function showCode(n, c) { sheet('رمز الدخول الأول', h`<p>${n}</p><p class="new-code" dir="ltr">${c}</p><p class="muted">سلّمه يدًا بيد. يعمل لأول دخول فقط، ثم يُختار رمز خاص. ستجده أيضًا في ورقة «الموظفون» بعد المزامنة.</p><button class="btn big" data-a="closeSheet">تم</button>`); }
 function mClasses() {
   const l = S.d.classes, g = [...new Set(l.map(c => c.kg_code))];
-  return h`<div class="head"><p class="lead">${D('class', 1)}: <b>${l.filter(c => c.active).length}</b>، الأطفال: <b>${l.filter(c => c.active).reduce((a, c) => a + c.boys + c.girls, 0)}</b></p><button class="btn" data-a="class">${ico('plus')}إضافة</button></div>${l.length ? g.map(k => h`<section><h2>${name('kgs', k)}</h2><div class="list">${l.filter(c => c.kg_code === k).map(c => h`<button class="row ${!c.active && 'off'}" data-a="class" data-v="${c.code}"><span class="grow"><b>${c.name}</b><small>${[name('levels', c.level_code), teacherName(c) || 'بلا مربية', `ذكور ${c.boys}، إناث ${c.girls}`, !c.active && 'متوقف'].filter(Boolean).join('، ')}</small></span>${ico('go')}</button>`)}</div></section>`) : empty('لا توجد أقسام بعد', 'أضف كل قسم مع مستواه ومربيته وعدد أطفاله. ويمكنك إضافتها من الشيت أيضًا.')}`;
+  return h`<div class="head"><p class="lead">${D('class', 1)}: <b>${l.filter(c => c.active).length}</b>، الأطفال: <b>${l.filter(c => c.active).reduce((a, c) => a + c.boys + c.girls, 0)}</b></p><button class="btn" data-a="class">${ico('plus')}إضافة</button></div>${l.length ? g.map(k => h`<section><h2>${name('kgs', k)}</h2><div class="list">${l.filter(c => c.kg_code === k).map(c => h`<button class="row ${!c.active && 'off'}" data-a="class" data-v="${c.code}"><span class="tile" style="--c:${kgColor(c.kg_code)}">${c.name.slice(-1)}</span><span class="grow"><b>${c.name}</b><small>${[name('levels', c.level_code), teacherName(c) || 'بلا مربية', `ذكور ${c.boys}، إناث ${c.girls}`, !c.active && 'متوقف'].filter(Boolean).join('، ')}</small></span>${ico('go')}</button>`)}</div></section>`) : empty('لا توجد أقسام بعد', 'أضف كل قسم مع مستواه ومربيته وعدد أطفاله. ويمكنك إضافتها من الشيت أيضًا.')}`;
 }
 function sheetClass(code) {
   const c = code ? by('classes', code) : { active: true, kg_code: S.d.me.kg || '' }, kgs = S.d.kgs.filter(k => k.active && may('class.manage', k.code)); if (!code && kgs.length === 1) c.kg_code = kgs[0].code;
@@ -385,19 +385,20 @@ function sheetClass(code) {
 }
 function mScopes() {
   const l = S.d.staff.filter(s => s.sup && s.active && may('assign.manage', s.kg));
-  return h`<p class="lead">الروضات التي تزور كل مشرفة مربياتها.</p><div class="list">${l.map(s => { const x = S.d.scopes.find(y => y.sup === s.code) || { kgs: [] }; return h`<button class="row" data-a="scope" data-v="${s.code}"><span class="face s2">${initials(s.name)}</span><span class="grow"><b>${s.name}</b><small>${x.all ? 'كل الروضات' : x.kgs.length ? x.kgs.map(k => name('kgs', k)).join('، ') : 'لم تُكلّف بعد'}</small></span>${ico('go')}</button>`; })}</div>${!l.length && empty('لا توجد مشرفات بعد')}`;
+  return h`<p class="lead">الروضات التي تزور كل مشرفة مربياتها.</p><div class="list">${l.map(s => { const x = S.d.scopes.find(y => y.sup === s.code) || { kgs: [] }; return h`<button class="row" data-a="scope" data-v="${s.code}">${face(s.code, s.name)}<span class="grow"><b>${s.name}</b><small>${x.all ? 'كل الروضات' : x.kgs.length ? x.kgs.map(k => name('kgs', k)).join('، ') : 'لم تُكلّف بعد'}</small></span>${ico('go')}</button>`; })}</div>${!l.length && empty('لا توجد مشرفات بعد')}`;
 }
 function sheetScope(code) {
   const x = S.d.scopes.find(y => y.sup === code) || { kgs: [] }, all = S.d.can['assign.manage'].includes('all');
   sheet(name('staff', code), h`<form id="f-scope" data-v="${code}"><fieldset class="field"><legend>تزور مربيات</legend>${all && h`<label class="check"><input type="checkbox" id="x-all" ${{ html: x.all ? 'checked' : '' }}><span>كل الروضات</span></label>`}<div id="x-k">${(all ? S.d.kgs.filter(k => k.active) : [...new Set([S.d.me.kg, ...x.kgs])].map(k => ({ code: k, name: name('kgs', k) }))).map(k => h`<label class="check"><input type="checkbox" name="kg" value="${k.code}" ${{ html: (x.kgs.includes(k.code) ? 'checked ' : '') + (all || k.code === S.d.me.kg ? '' : 'disabled') }}><span>${k.name}</span></label>`)}</div></fieldset><p class="err" id="err" role="alert"></p><button class="btn big">حفظ</button></form>`);
   const a = $('#x-all'); if (a) { const f = () => $('#x-k').classList.toggle('dim', a.checked); a.onchange = f; f(); }
 }
-const mKgs = () => h`<div class="head"><p class="lead">${D('kg', 1)}: <b>${S.d.kgs.filter(k => k.active).length}</b></p><button class="btn" data-a="kg">${ico('plus')}إضافة</button></div><div class="list">${S.d.kgs.map(k => h`<button class="row ${!k.active && 'off'}" data-a="kg" data-v="${k.code}"><span class="grow"><b>${k.name}</b><small>${[S.d.staff.filter(s => s.head && s.kg === k.code).map(s => 'المديرة: ' + short(s.name)).join('، '), !k.active && 'متوقفة'].filter(Boolean).join('، ')}</small></span>${ico('go')}</button>`)}</div>`;
+const mKgs = () => h`<div class="head"><p class="lead">${D('kg', 1)}: <b>${S.d.kgs.filter(k => k.active).length}</b></p><button class="btn" data-a="kg">${ico('plus')}إضافة</button></div><div class="list">${S.d.kgs.map(k => h`<button class="row ${!k.active && 'off'}" data-a="kg" data-v="${k.code}"><span class="tile arch" style="--c:${kgColor(k.code)}"></span><span class="grow"><b>${k.name}</b><small>${[S.d.staff.filter(s => s.head && s.kg === k.code).map(s => 'المديرة: ' + short(s.name)).join('، '), !k.active && 'متوقفة'].filter(Boolean).join('، ')}</small></span>${ico('go')}</button>`)}</div>`;
 function sheetKg(code) { const k = code ? by('kgs', code) : { active: true }; sheet(code ? k.name : 'إضافة روضة', h`<form id="f-kg" data-v="${code}"><label class="field"><span>اسم الروضة</span><input id="k-n" required maxlength="60" value="${k.name}"></label>${code && h`<label class="check"><input type="checkbox" id="k-a" ${{ html: k.active ? 'checked' : '' }}><span>تعمل</span></label>`}<p class="err" id="err" role="alert"></p><button class="btn big">حفظ</button></form>`); }
 async function refresh() { S.d = await call('app_data'); store.set('data', S.d); forget('progress', 'round_results', 'visits_list'); route(true); }
 
 /* ---------- حسابي ---------- */
-async function pageMe() { const m = S.d.me; return h`<h1>حسابي</h1><section class="plain"><div class="picked"><span class="face">${initials(m.name)}</span><span><b>${m.name}</b><br><span class="muted">${[rolesOf(m), m.kg && name('kgs', m.kg)].filter(Boolean).join('، ')}</span></span></div></section><div class="stack"><button class="btn ghost big" data-a="changeCode">تغيير رمز الدخول</button>${S.install && h`<button class="btn ghost big" data-a="install">تثبيت التطبيق على الجهاز</button>`}<button class="btn ghost big danger" data-a="out">خروج</button></div>`; }
+async function pageMe() { const m = S.d.me; return h`${band('me', m.name, [rolesOf(m), m.kg && name('kgs', m.kg)].filter(Boolean).join('، '))}<div class="body stack"><button class="btn ghost big" data-a="changeCode">تغيير رمز الدخول</button>${S.install && h`<button class="btn ghost big" data-a="install">تثبيت التطبيق على الجهاز</button>`}<button class="btn ghost big danger" data-a="out">خروج</button></div>`; }
+document.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches?.('g[role=button]')) { e.preventDefault(); e.target.dispatchEvent(new MouseEvent('click', { bubbles: true })); } });
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); S.install = e; });
 
 /* ---------- الطباعة ---------- */
@@ -428,28 +429,27 @@ const A = {
   fRound: d => { S.view.visits.r = d.v; route(true); }, fKg: d => { S.view.visits.kg = d.v; route(true); }, fSt: d => { S.view.visits.st = d.v; route(true); },
   vRound: d => { S.v.round = d.v; saveVisit({ p_round: d.v }); press(d, 'vRound'); }, vClass: d => { S.v.class = d.v; saveVisit({ p_class: d.v }); press(d, 'vClass'); },
   mark: d => { const x = S.v.marks.find(m => m.item === d.i), n = +d.v; if (x.mark === n) return; x.mark = n; saveVisit({ p_marks: { [d.i]: n } });
-    $$(`#i-${d.i} .marks button`).forEach(b => { b.setAttribute('aria-checked', +b.dataset.v === n); b.classList.toggle('f', +b.dataset.v <= n); }); $(`[data-b="${d.i}"]`).classList.add('f'); const a = S.v.marks.filter(m => m.axis === x.axis); $$('[data-axis]').find(e => e.dataset.axis === x.axis).textContent = `${a.filter(m => m.mark != null).length}/${a.length}`; left(); navigator.vibrate?.(8); },
+    $$(`#i-${d.i} .marks button`).forEach(b => { b.setAttribute('aria-checked', +b.dataset.v === n); b.classList.toggle('f', +b.dataset.v <= n); }); $(`[data-b="${d.i}"]`).classList.add('f'); const mk = $(`#i-${d.i} .marks`); mk.style.cssText = markVars(n, S.v); mk.classList.remove('has'); void mk.offsetWidth; mk.classList.add('has'); const a = S.v.marks.filter(m => m.axis === x.axis); $$('[data-axis]').find(e => e.dataset.axis === x.axis).textContent = `${a.filter(m => m.mark != null).length}/${a.length}`; left(); navigator.vibrate?.(8); },
   sess: d => sheetSess(d.v === undefined ? null : +d.v), delSess: d => { S.v.sessions.splice(+d.v, 1); afterSess(); },
   closeVisit: () => { const m = S.v.marks.filter(x => x.mark == null); if (m.length) { toast(T('visit.missing', { عدد: m.length }), true); const e = $('#i-' + m[0].item); e.scrollIntoView({ block: 'center', behavior: 'smooth' }); e.classList.add('need'); setTimeout(() => e.classList.remove('need'), 1600); return; } if (!S.v.sessions.length) { toast(T('visit.nosession'), true); return sheetSess(null); }
-    ask('إغلاق الزيارة؟', 'تُحسب النتيجة وتظهر لمن يحق له الاطلاع.', 'إغلاق الزيارة', async () => { await settled(); await call('visit_close', { p_id: S.v.id }); store.del('draft:' + S.v.id); forget('visit', 'round_results'); closeSheet(); await route(); toast(T('visit.closed')); }); },
+    ask('إغلاق الزيارة؟', 'تُحسب النتيجة وتظهر لمن يحق له الاطلاع.', 'إغلاق الزيارة', async () => { await settled(); await call('visit_close', { p_id: S.v.id }); store.del('draft:' + S.v.id); forget('visit', 'round_results'); closeSheet(); await route(); party(innerWidth / 2, 330, 46); toast(T('visit.closed')); }); },
   reopen: () => ask('إعادة فتح الزيارة؟', 'تختفي النتيجة حتى تُغلق من جديد، ويُحفظ كل تعديل باسم صاحبه.', 'إعادة فتح', async () => { await call('visit_reopen', { p_id: S.v.id }); forget('visit', 'round_results'); closeSheet(); route(); }),
   cancelVisit: () => ask('حذف هذه الزيارة؟', 'لا توجد فيها علامات بعد.', 'حذف الزيارة', async () => { await settled(); await call('visit_cancel', { p_id: S.v.id }); store.del('draft:' + S.v.id); forget('visit'); closeSheet(); location.hash = '#/visits'; }),
   printVisit: () => printV(S.v), rRound: d => { store.set('round', d.v); location.hash = '#/results/' + d.v; }, rKg: d => { S.view.rkg = d.v; route(true); },
   sheetPrint: () => { const { x } = S.res; x.sups.length === 1 ? printAvg(x.sups[0].sup) : sheet('أي نتيجة تُطبع؟', h`<div class="list flat"><button class="row" data-a="pAvg"><span class="grow"><b>متوسط المشرفات</b></span><b class="num">${pct(x.avg)}</b></button>${x.sups.map(s => h`<button class="row" data-a="pAvg" data-v="${s.sup}"><span class="grow"><b>${s.name}</b></span><b class="num">${pct(s.avg)}</b></button>`)}</div>`); }, pAvg: d => printAvg(d.v),
-  kgLessons: d => { S.view.lkg = d.v; location.hash = '#/lessons'; }, classGo: d => { location.hash = '#/lessons/' + d.v; }, lKg: d => { S.view.lkg = d.v; route(true); },
+  kgGo: d => { S.view.lkg = d.v; S.view.rkg = d.v; if (S.view.visits) S.view.visits.kg = ''; location.hash = may('lesson.view') ? '#/lessons' : '#/visits'; }, goLessons: () => { location.hash = '#/lessons'; }, lKg: d => { S.view.lkg = d.v; route(true); },
   fAct: d => { S.view.act = S.view.act === d.v ? '' : d.v; drawLessons(); }, month: d => { S.view.month = +d.v; drawLessons(); }, lesson: d => sheetLesson(d.v), undoLesson: d => setLesson(d.v, null),
   mKg: d => { S.view.ms.kg = d.v; if (location.hash.endsWith('nokg')) history.replaceState(null, '', '#/manage/staff'); route(true); }, staff: d => sheetStaff(d.v), class: d => sheetClass(d.v), scope: d => sheetScope(d.v), kg: d => sheetKg(d.v),
   resetCode: d => ask('إعطاء رمز جديد؟', `يتوقف الرمز الحالي لـ ${name('staff', d.v)} فورًا.`, 'إعطاء رمز جديد', async () => { const r = await call('code_reset', { p_staff: d.v }); const n = name('staff', d.v); await refresh(); showCode(n, r.first_code); }),
-  changeCode: () => sheet('تغيير رمز الدخول', h`<form id="f-chg"><label class="field"><span>الرمز الجديد (6 أرقام أو أكثر)</span><input id="n1" type="password" inputmode="numeric" autocomplete="new-password" maxlength="12" required></label><label class="field"><span>أعد كتابته</span><input id="n2" type="password" inputmode="numeric" autocomplete="new-password" maxlength="12" required></label><p class="err" id="err" role="alert"></p><button class="btn big">حفظ الرمز</button></form>`),
+  changeCode: () => sheet('تغيير رمز الدخول', h`<form id="f-chg"><p class="muted">أي رمز تريده، من 4 أرقام فأكثر.</p>${codeForm()}</form>`), keepCode: async () => { await newCode(S.typed); await enter(); }, none: () => { },
   install: async () => { S.install.prompt(); await S.install.userChoice; S.install = null; route(true); },
   out: () => Q.length ? ask('لم يُرسل كل شيء بعد', 'ما كتبته دون اتصال سيُمحى إذا خرجت الآن.', 'خروج ومحو ما لم يُرسل', () => signOut()) : signOut()
 };
 const press = (d, a) => $$(`[data-a="${a}"]`).forEach(b => b.setAttribute('aria-pressed', b.dataset.v === d.v));
 function afterSess() { S.v.sessions.sort((a, b) => (a.date + (a.from || '')).localeCompare(b.date + (b.from || ''))); saveVisit({ p_sessions: S.v.sessions.map(({ date, from, to, activity, lesson }) => ({ date, from, to, activity, lesson })) }); closeSheet(); $('#sess').innerHTML = out(sessRows(S.v, true)); left(); }
-async function newCode() { const a = $('#n1').value, b = $('#n2').value; if (a !== b) throw new Fail('same'); await call('set_code', { p_new: a }); }
-MSG.same = 'الرمزان غير متطابقين.';
+async function newCode(v) { await call('set_code', { p_new: v || $('#n1').value.trim() }); S.typed = ''; }
 const F = {
-  'f-login': async () => { const p = S.login.p, r = await rpc('login', { p_staff: p.code, p_code: $('#code').value.trim() }); if (!r.ok) { $('#code').select(); throw new Fail(r.error); } S.token = r.token; store.set('token', r.token); store.set('who', p.code); r.must_change ? screenNewCode(short(r.name)) : await enter(); },
+  'f-login': async () => { const p = S.login.p, r = await rpc('login', { p_staff: p.code, p_code: $('#code').value.trim() }); if (!r.ok) { $('#code').select(); throw new Fail(r.error); } S.token = r.token; store.set('token', r.token); store.set('who', p.code); S.typed = $('#code').value.trim(); r.must_change ? screenNewCode(short(r.name)) : await enter(); },
   'f-new': async () => { await newCode(); toast('حُفظ رمزك.'); await enter(); }, 'f-chg': async () => { await newCode(); closeSheet(); toast('حُفظ رمزك الجديد.'); },
   'f-visit': async () => { const n = S.nv; if (!n.r) throw new Fail('visit.round'); if (!n.t) throw new Fail('bad.input'); const id = uuid(), t = by('staff', n.t), s = S.d.settings;
     store.set('draft:' + id, { id, round: n.r, kg: t.kg, teacher: t.code, teacher_name: t.name, sup: S.d.me.code, sup_name: S.d.me.name, class: n.c || null, closed: false, mine: true, min: +s.min, max: +s.max, sessions: [], log: [], code: '', marks: S.d.items.map(i => ({ item: i.code, axis: name('axes', i.axis_code), text: i.body, weight: i.weight, mark: null })) });
