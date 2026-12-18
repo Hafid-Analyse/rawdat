@@ -1,5 +1,5 @@
 // يفتح التطبيق دون إنترنت. البيانات نفسها لا تُحفظ هنا.
-const V = 'rawdat-4';
+const V = 'rawdat-5';
 const SHELL = ['./', 'app.css', 'fonts.css', 'app.js', 'art.js', 'manifest.webmanifest', 'icons/manar.svg', 'icons/manar-192.png',
   'fonts/alexandria-arabic.woff2', 'fonts/alexandria-latin.woff2'];
 self.addEventListener('install', e => e.waitUntil(caches.open(V).then(c => c.addAll(SHELL.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting())));

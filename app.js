@@ -1,6 +1,9 @@
 import { town, sky, street, archScore, face, toy, glyph, KG_COLORS, P } from './art.js';
 const API = 'https://jdnjpedbsanzgeabtndu.supabase.co/rest/v1/rpc/';
 const KEY = 'sb_publishable_tWAY_9j3LGaDR16W6u6YPQ_w479gPT4';
+// الحساب التجريبي: قاعدة منفصلة بأشخاص وهميين، وذاكرة منفصلة على الجهاز
+const raw = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch { } } };
+const DEMO = raw.get('rawdat-mode') === 'demo' && !!raw.get('rawdat-key'), NS = DEMO ? 'rawdat-demo:' : 'rawdat:';
 
 /* ---------- أدوات ---------- */
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -8,10 +11,10 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;'
 const out = v => v == null || v === false || v === true ? '' : Array.isArray(v) ? v.map(out).join('') : typeof v === 'object' && 'html' in v ? v.html : esc(v);
 const h = (s, ...v) => ({ html: s.reduce((o, x, i) => o + x + (i < v.length ? out(v[i]) : ''), '') });
 const store = {
-  get(k, d = null) { try { return JSON.parse(localStorage.getItem('rawdat:' + k)) ?? d; } catch { return d; } },
-  set(k, v) { try { localStorage.setItem('rawdat:' + k, JSON.stringify(v)); } catch { } },
-  del(k) { try { localStorage.removeItem('rawdat:' + k); } catch { } },
-  clear(p = '') { try { Object.keys(localStorage).filter(k => k.startsWith('rawdat:' + p)).forEach(k => localStorage.removeItem(k)); } catch { } }
+  get(k, d = null) { try { return JSON.parse(localStorage.getItem(NS + k)) ?? d; } catch { return d; } },
+  set(k, v) { try { localStorage.setItem(NS + k, JSON.stringify(v)); } catch { } },
+  del(k) { try { localStorage.removeItem(NS + k); } catch { } },
+  clear(p = '') { try { Object.keys(localStorage).filter(k => k.startsWith(NS + p)).forEach(k => localStorage.removeItem(k)); } catch { } }
 };
 const fold = s => String(s).replace(/[\u064B-\u0652\u0640]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/\s+/g, ' ').trim();
 const fmt = (o) => new Intl.DateTimeFormat('ar-DZ-u-nu-latn', o);
@@ -48,7 +51,7 @@ const onlyTeacher = () => { const m = S.d.me; return m.teacher && !m.gm && !m.he
 /* ---------- الاتصال ---------- */
 class Fail extends Error { constructor(k, d) { super(k); this.key = k; this.info = d; } }
 async function rpc(fn, a = {}) {
-  let r; try { r = await fetch(API + fn, { method: 'POST', headers: { apikey: KEY, 'content-type': 'application/json' }, body: JSON.stringify(a), signal: AbortSignal.timeout?.(20000) }); }
+  let r; try { r = await fetch(API + (DEMO ? 'demo_' : '') + fn, { method: 'POST', headers: { apikey: KEY, 'content-type': 'application/json' }, body: JSON.stringify(a), signal: AbortSignal.timeout?.(20000) }); }
   catch { setNet(true); throw new Fail('net'); }
   if (r.status >= 500 || r.status === 429) { setNet(true); throw new Fail('net'); }
   setNet(false);
@@ -134,7 +137,7 @@ function gauge(beads, avg) {
 
 /* ---------- التثبيت على الهاتف ---------- */
 const installed = () => matchMedia('(display-mode:standalone)').matches || navigator.standalone === true, isApple = /iphone|ipad|ipod/i.test(navigator.userAgent) || (/mac/i.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
-const installCard = shut => installed() || (shut && store.get('noinstall')) ? '' : h`<div class="install"><img src="icons/manar-192.png" alt=""><span class="grow"><b>ثبّت التطبيق</b><small>على شاشة هاتفك</small></span><button type="button" class="btn small" data-a="install">تثبيت</button>${shut && h`<button type="button" class="shut" data-a="noInstall" aria-label="إخفاء">${ico('x')}</button>`}</div>`;
+const installCard = shut => DEMO || installed() || (shut && store.get('noinstall')) ? '' : h`<div class="install"><img src="icons/manar-192.png" alt=""><span class="grow"><b>ثبّت التطبيق</b><small>على شاشة هاتفك</small></span><button type="button" class="btn small" data-a="install">تثبيت</button>${shut && h`<button type="button" class="shut" data-a="noInstall" aria-label="إخفاء">${ico('x')}</button>`}</div>`;
 async function install() {
   if (S.install) { S.install.prompt(); const c = await S.install.userChoice; S.install = null; if (c.outcome === 'accepted') $$('.install').forEach(e => e.remove()); return; }
   sheet('تثبيت التطبيق', isApple ? h`<p>من متصفح Safari:</p><ol class="how"><li><span>اضغط زر المشاركة ${ico('share')}</span></li><li>اختر «إضافة إلى الشاشة الرئيسية»</li><li>اضغط «إضافة»</li></ol>` : h`<p>من متصفح Chrome:</p><ol class="how"><li><span>اضغط النقاط الثلاث ${ico('dots')} في أعلى المتصفح</span></li><li>اختر «تثبيت التطبيق» أو «الإضافة إلى الشاشة الرئيسية»</li><li>اضغط «تثبيت»</li></ol><p class="muted">إن لم تجد الخيار، فقد يكون التطبيق مثبتًا من قبل. ابحث عنه بين تطبيقاتك.</p>`);
@@ -144,9 +147,10 @@ addEventListener('appinstalled', () => { S.install = null; $$('.install').forEac
 /* ---------- الدخول ---------- */
 function paint(s) { const r = document.documentElement.style; if (/^#[0-9a-f]{6}$/i.test(s?.color1 || '')) { r.setProperty('--c1', s.color1); $('meta[name=theme-color]').content = s.color1; } if (/^#[0-9a-f]{6}$/i.test(s?.color2 || '')) r.setProperty('--c2', s.color2); if (s?.app_name) document.title = s.app_name; }
 async function screenLogin() {
+  if (DEMO) return demoScreen();
   let g = store.get('people'); const draw = () => {
     paint(g); const who = store.get('who');
-    $('#app').innerHTML = out(h`<main class="login">${scene(h`<div class="title"><h1>${g.org_name || 'روضات المنار'}</h1><p>${g.app_name || ''}</p></div>${city(cityItems(g), 'loginKg')}`, 'full')}<div class="login-box">${installCard()}<div id="step"></div></div></main>`);
+    $('#app').innerHTML = out(h`<main class="login">${scene(h`<div class="title"><h1>${g.org_name || 'روضات المنار'}</h1><p>${g.app_name || ''}</p></div><button class="try" data-a="demoAsk">${ico('eye')}تجربة</button>${city(cityItems(g), 'loginKg')}`, 'full')}<div class="login-box">${installCard()}<div id="step"></div></div></main>`);
     const p = g.people.find(x => x.code === who); p ? stepCode(g, p) : stepName(g);
   };
   if (g) draw();
@@ -178,12 +182,36 @@ function screenNewCode(nm = '') {
 function signOut(expired) {
   if (!expired && S.token) rpc('logout', { p_token: S.token }).catch(() => { });
   S.token = null; S.d = null; store.del('token'); store.del('data'); store.clear('c:'); if (!expired) { store.clear('draft:'); Q = []; store.del('queue'); }
-  closeSheet(); history.replaceState(null, '', '#/'); screenLogin(); if (expired) toast('انتهت جلستك. ادخل من جديد.');
+  closeSheet(); history.replaceState(null, '', '#/'); screenLogin(); if (expired && !DEMO) toast('انتهت جلستك. ادخل من جديد.');
 }
 async function enter() {
   try { S.d = await call('app_data'); store.set('data', S.d); } catch (e) { if (e.key !== 'net' || !S.d) { if (e.key === 'net') { store.get('people') ? screenLogin() : screenLogin(); toast(T('offline'), true); } return; } }
   const own = S.d.me.code; if (store.get('owner') !== own) { Q = []; store.del('queue'); store.clear('draft:'); store.clear('c:'); store.set('owner', own); }
   shell(); route(); flush();
+}
+
+/* ---------- الحساب التجريبي ---------- */
+const DEMO_AS = [['teacher', g => g.teacher && !g.sup, 'تسجّل ما أنجزته من أنشطة قسمها'], ['sup', g => g.sup && !g.head, 'تزور المربيات وتنقّط وتغلق الزيارة'], ['head', g => g.head && !g.sup, 'تتابع روضتها وتدير مربياتها وأقسامها'], ['both', g => g.head && g.sup, 'تدير روضتها وتزور المربيات أيضًا'], ['gm', g => g.gm, 'يتابع الروضات كلها']];
+const demoRole = (g, p) => p.head && p.sup ? g.labels.head + ' والمشرفة' : g.labels[['gm', 'head', 'sup', 'teacher'].find(k => p[k])];
+const demoPick = g => h`<div class="cast">${DEMO_AS.map(([k, f, t], i) => { const p = g.people.find(f); return p && h`<button class="role" data-a="demoAs" data-v="${p.code}" style="--c:${KG_COLORS[[4, 1, 2, 3, 0][i]]}" aria-pressed="${String(S.d?.me.code === p.code)}">${face(p.code, p.name)}<span class="grow"><b>${demoRole(g, p)}</b><small>${t}</small></span>${ico('go')}</button>`; })}</div>
+  <details class="all"><summary>شخص آخر بالاسم</summary><div class="names">${g.people.map(p => h`<button data-a="demoAs" data-v="${p.code}">${face(p.code, p.name)}<span>${p.name}</span><small>${[demoRole(g, p), g.kgs.find(k => k.code === p.kg)?.name].filter(Boolean).join('، ')}</small></button>`)}</div></details>`;
+const demoEnd = h`<div class="demo-end"><button class="link" data-a="demoReset">إرجاع بيانات التجربة كما كانت</button><button class="link" data-a="demoExit">إنهاء التجربة</button></div>`;
+async function demoPeople() { let g = store.get('people'); try { g = await rpc('login_list'); store.set('people', g); } catch (e) { if (!g) throw e; } return g; }
+async function demoScreen() {
+  demoBar();
+  try { const g = await demoPeople(); paint(g); $('#app').innerHTML = out(h`<main class="login">${scene(h`<div class="title"><h1>${g.org_name}</h1><p>تجربة بأشخاص وزيارات وهمية</p></div>${city(cityItems(g), 'none')}`, 'full')}<div class="login-box"><h2>جرّب التطبيق بصفة</h2>${demoPick(g)}${demoEnd}</div></main>`); }
+  catch { $('#app').innerHTML = out(h`<main class="login"><div class="login-box">${empty('لا يوجد اتصال', 'تحقق من الإنترنت ثم أعد المحاولة.', h`<button class="btn" data-a="again">إعادة المحاولة</button>`)}${demoEnd}</div></main>`); }
+}
+function demoBar() {
+  if (!DEMO) return; let b = $('#demo'); if (!b) { b = document.createElement('div'); b.id = 'demo'; document.body.prepend(b); document.body.classList.add('demo'); }
+  const m = S.d?.me; b.innerHTML = out(h`<span class="grow"><b>تجربة</b>${m && h`<span>${rolesOf(m)}: ${short(m.name)}</span>`}</span>${m ? h`<button data-a="demoSwitch">تبديل</button>` : h`<button data-a="demoExit">إنهاء</button>`}`);
+}
+function demoLeave(drop) { store.clear(); raw.set('rawdat-mode', null); if (drop) raw.set('rawdat-key', null); history.replaceState(null, '', location.pathname); location.reload(); }
+async function demoDo(fn, a) { try { return await rpc(fn, { p_key: raw.get('rawdat-key'), ...a }); } catch (e) { if (e.key === 'demo.key') demoLeave(true); throw e; } }
+async function demoAs(code) {
+  try { await settled(); } catch { } const r = await demoDo('as', { p_staff: code }), g = store.get('people');
+  closeSheet(); seq++; Q = []; S.d = null; S.view = {}; S.v = S.cl = S.res = S.nv = null; store.clear(); store.set('people', g); S.token = r.token; store.set('token', r.token);
+  history.replaceState(null, '', '#/'); $('#app').innerHTML = '<div class="boot"><i></i><i></i><i></i><i></i></div>'; await enter();
 }
 
 /* ---------- الهيكل والتنقل ---------- */
@@ -199,7 +227,7 @@ function shell() {
   paint(S.d.settings); const m = S.d.me;
   $('#app').innerHTML = out(h`<header class="appbar"><a class="brand" href="#/"><img src="icons/manar.svg" alt="" width="40" height="40"><span>${S.d.settings.org_name}</span></a><span id="net" class="net ok" role="status"></span><a class="meface" href="#/me" aria-label="حسابي: ${m.name}">${face(m.code, m.name)}</a></header>
   ${tabs().length > 1 && h`<nav class="tabs" aria-label="صفحات التطبيق">${tabs().map(([r, t, i]) => h`<a href="#/${r}" data-r="${r}" class="t-${i}"><i>${ico(i)}</i><span>${t}</span></a>`)}</nav>`}<main id="main" tabindex="-1"></main>`);
-  document.body.dataset.p ||= 'home'; badge();
+  document.body.dataset.p ||= 'home'; badge(); demoBar();
 }
 const PAGES = { '': pageHome, visits: pageVisits, visit: pageVisit, results: pageResults, lessons: pageLessons, manage: pageManage, me: pageMe };
 let seq = 0;
@@ -413,7 +441,7 @@ addEventListener('beforeinstallprompt', e => { e.preventDefault(); S.install = e
 /* ---------- الطباعة ---------- */
 function report(o) { // o: teacher, kg, cls, round, date, who[], score, items[{axis,text,mark}], max
   const g = groupAxes(o.items), s = S.d.settings;
-  $('#print').innerHTML = out(h`<article class="paper"><header><div><h1>${s.org_name}</h1><p>${s.app_name}، الموسم ${s.season}</p></div><img src="icons/manar.svg" alt=""></header><h2>تقرير زيارة تربوية</h2>
+  $('#print').innerHTML = out(h`<article class="paper"><header><div><h1>${s.org_name}</h1><p>${s.app_name}، الموسم ${s.season}${DEMO && '، نسخة تجريبية'}</p></div><img src="icons/manar.svg" alt=""></header><h2>تقرير زيارة تربوية</h2>
   <dl><div><dt>${L('teacher')}</dt><dd>${o.teacher}</dd></div><div><dt>${D('kg')}</dt><dd>${o.kg}</dd></div><div><dt>${D('class')}</dt><dd>${o.cls}</dd></div><div><dt>${D('round')}</dt><dd>${o.round}</dd></div><div><dt>${o.who.length > 1 ? L('sup', 1) : L('sup')}</dt><dd>${o.who.join('، ')}</dd></div><div><dt>التاريخ</dt><dd>${o.date}</dd></div></dl>
   <table><thead><tr><th>${D('axis')}</th><th>${D('item')}</th><th>العلامة من ${o.max}</th></tr></thead><tbody>${g.map(a => a.l.map((x, i) => h`<tr>${i === 0 && { html: `<th rowspan="${a.l.length}">${esc(a.n)}</th>` }}<td>${x.text}</td><td>${x.mark == null ? '' : Math.round(x.mark * 100) / 100}</td></tr>`))}</tbody></table>
   <p class="total"><span>النتيجة${o.who.length > 1 && ' (متوسط المشرفات)'}</span><b>${pct(o.score)}</b><b>${gradeOf(o.score).name}</b></p><section class="notes"><h3>الملاحظات والتوجيهات</h3><div class="lines">${Array.from({ length: 30 }, () => h`<i></i>`)}</div></section>
@@ -451,6 +479,9 @@ const A = {
   mKg: d => { S.view.ms.kg = d.v; if (location.hash.endsWith('nokg')) history.replaceState(null, '', '#/manage/staff'); route(true); }, staff: d => sheetStaff(d.v), class: d => sheetClass(d.v), scope: d => sheetScope(d.v), kg: d => sheetKg(d.v),
   resetCode: d => ask('إعطاء رمز جديد؟', `يتوقف الرمز الحالي لـ ${name('staff', d.v)} فورًا.`, 'إعطاء رمز جديد', async () => { const r = await call('code_reset', { p_staff: d.v }); const n = name('staff', d.v); await refresh(); showCode(n, r.first_code); }),
   changeCode: () => sheet('تغيير رمز الدخول', h`<form id="f-chg"><p class="muted">أي رمز تريده، من 4 أرقام فأكثر.</p>${codeForm()}</form>`), keepCode: async () => { await newCode(S.typed); await enter(); }, none: () => { },
+  demoAsk: () => { if (raw.get('rawdat-key')) { raw.set('rawdat-mode', 'demo'); return location.reload(); } sheet('الحساب التجريبي', h`<form id="f-demo"><p class="muted">تدخل بأي صفة وترى ما تراه صاحبتها، بأشخاص وزيارات وهمية. لا شيء تفعله هنا يمس بيانات الروضات.</p><label class="field"><span>رمز التجربة</span><div class="code"><input id="dc" type="password" inputmode="numeric" autocomplete="off" maxlength="12" required></div></label><p class="err" id="err" role="alert"></p><button class="btn big">دخول</button></form>`); $('#dc').focus(); },
+  demoAs: d => demoAs(d.v), demoSwitch: async () => { const g = await demoPeople(); sheet('ادخل بصفة', h`${demoPick(g)}${demoEnd}`); }, demoExit: () => demoLeave(),
+  demoReset: () => ask('إرجاع بيانات التجربة؟', 'يُمحى كل ما جرّبته، وتعود الزيارات والأقسام الوهمية كما كانت.', 'إرجاع البيانات', async () => { await demoDo('reset'); const c = S.d?.me.code; closeSheet(); if (c && (await demoPeople()).people.some(p => p.code === c)) { Q = []; await demoAs(c); } else { S.token = S.d = null; store.clear(); await demoScreen(); } toast('عادت بيانات التجربة كما كانت.'); }),
   install, noInstall: () => { store.set('noinstall', 1); $$('.install').forEach(e => e.remove()); },
   out: () => Q.length ? ask('لم يُرسل كل شيء بعد', 'ما كتبته دون اتصال سيُمحى إذا خرجت الآن.', 'خروج ومحو ما لم يُرسل', () => signOut()) : signOut()
 };
@@ -458,6 +489,7 @@ const press = (d, a) => $$(`[data-a="${a}"]`).forEach(b => b.setAttribute('aria-
 function afterSess() { S.v.sessions.sort((a, b) => (a.date + (a.from || '')).localeCompare(b.date + (b.from || ''))); saveVisit({ p_sessions: S.v.sessions.map(({ date, from, to, activity, lesson }) => ({ date, from, to, activity, lesson })) }); closeSheet(); $('#sess').innerHTML = out(sessRows(S.v, true)); left(); }
 async function newCode(v) { await call('set_code', { p_new: v || $('#n1').value.trim() }); S.typed = ''; }
 const F = {
+  'f-demo': async () => { const r = await rpc('demo_enter', { p_code: $('#dc').value.trim() }); if (!r.ok) { $('#dc').select(); throw new Fail(r.error); } raw.set('rawdat-key', r.key); raw.set('rawdat-mode', 'demo'); history.replaceState(null, '', location.pathname); location.reload(); },
   'f-login': async () => { const p = S.login.p, r = await rpc('login', { p_staff: p.code, p_code: $('#code').value.trim() }); if (!r.ok) { $('#code').select(); throw new Fail(r.error); } S.token = r.token; store.set('token', r.token); store.set('who', p.code); S.typed = $('#code').value.trim(); r.must_change ? screenNewCode(short(r.name)) : await enter(); },
   'f-new': async () => { await newCode(); toast('حُفظ رمزك.'); await enter(); }, 'f-chg': async () => { await newCode(); closeSheet(); toast('حُفظ رمزك الجديد.'); },
   'f-visit': async () => { const n = S.nv; if (!n.r) throw new Fail('visit.round'); if (!n.t) throw new Fail('bad.input'); const id = uuid(), t = by('staff', n.t), s = S.d.settings;
@@ -486,5 +518,6 @@ document.addEventListener('keydown', e => {
 
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => { });
 paint(S.d?.settings || store.get('people'));
-if (S.token) { if (S.d) { shell(); route(); } enter0(); } else screenLogin();
+if (DEMO && location.hash === '#demo') history.replaceState(null, '', '#/');
+if (S.token) { if (S.d) { shell(); route(); } enter0(); } else { await screenLogin(); if (!DEMO && location.hash === '#demo') A.demoAsk(); }
 async function enter0() { try { const d = await call('app_data'), same = JSON.stringify(d) === JSON.stringify(S.d); const first = !S.d; S.d = d; store.set('data', d); if (first) { store.set('owner', d.me.code); shell(); route(); } else if (!same && !S.busyView && $('#sheet').hidden) { shell(); route(true); } flush(); } catch (e) { if (e.key === 'net' && !S.d) screenLogin(); } }
