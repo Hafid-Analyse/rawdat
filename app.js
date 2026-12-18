@@ -134,7 +134,7 @@ function gauge(beads, avg) {
 
 /* ---------- التثبيت على الهاتف ---------- */
 const installed = () => matchMedia('(display-mode:standalone)').matches || navigator.standalone === true, isApple = /iphone|ipad|ipod/i.test(navigator.userAgent) || (/mac/i.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
-const installCard = shut => installed() || (shut && store.get('noinstall')) ? '' : h`<div class="install"><img src="icons/icon-192.png" alt=""><span class="grow"><b>ثبّت التطبيق</b><small>على شاشة هاتفك</small></span><button type="button" class="btn small" data-a="install">تثبيت</button>${shut && h`<button type="button" class="shut" data-a="noInstall" aria-label="إخفاء">${ico('x')}</button>`}</div>`;
+const installCard = shut => installed() || (shut && store.get('noinstall')) ? '' : h`<div class="install"><img src="icons/manar-192.png" alt=""><span class="grow"><b>ثبّت التطبيق</b><small>على شاشة هاتفك</small></span><button type="button" class="btn small" data-a="install">تثبيت</button>${shut && h`<button type="button" class="shut" data-a="noInstall" aria-label="إخفاء">${ico('x')}</button>`}</div>`;
 async function install() {
   if (S.install) { S.install.prompt(); const c = await S.install.userChoice; S.install = null; if (c.outcome === 'accepted') $$('.install').forEach(e => e.remove()); return; }
   sheet('تثبيت التطبيق', isApple ? h`<p>من متصفح Safari:</p><ol class="how"><li><span>اضغط زر المشاركة ${ico('share')}</span></li><li>اختر «إضافة إلى الشاشة الرئيسية»</li><li>اضغط «إضافة»</li></ol>` : h`<p>من متصفح Chrome:</p><ol class="how"><li><span>اضغط النقاط الثلاث ${ico('dots')} في أعلى المتصفح</span></li><li>اختر «تثبيت التطبيق» أو «الإضافة إلى الشاشة الرئيسية»</li><li>اضغط «تثبيت»</li></ol><p class="muted">إن لم تجد الخيار، فقد يكون التطبيق مثبتًا من قبل. ابحث عنه بين تطبيقاتك.</p>`);
@@ -197,7 +197,7 @@ function tabs() {
 }
 function shell() {
   paint(S.d.settings); const m = S.d.me;
-  $('#app').innerHTML = out(h`<header class="appbar"><a class="brand" href="#/"><img src="icons/icon.svg" alt="" width="40" height="40"><span>${S.d.settings.org_name}</span></a><span id="net" class="net ok" role="status"></span><a class="meface" href="#/me" aria-label="حسابي: ${m.name}">${face(m.code, m.name)}</a></header>
+  $('#app').innerHTML = out(h`<header class="appbar"><a class="brand" href="#/"><img src="icons/manar.svg" alt="" width="40" height="40"><span>${S.d.settings.org_name}</span></a><span id="net" class="net ok" role="status"></span><a class="meface" href="#/me" aria-label="حسابي: ${m.name}">${face(m.code, m.name)}</a></header>
   ${tabs().length > 1 && h`<nav class="tabs" aria-label="صفحات التطبيق">${tabs().map(([r, t, i]) => h`<a href="#/${r}" data-r="${r}" class="t-${i}"><i>${ico(i)}</i><span>${t}</span></a>`)}</nav>`}<main id="main" tabindex="-1"></main>`);
   document.body.dataset.p ||= 'home'; badge();
 }
@@ -413,7 +413,7 @@ addEventListener('beforeinstallprompt', e => { e.preventDefault(); S.install = e
 /* ---------- الطباعة ---------- */
 function report(o) { // o: teacher, kg, cls, round, date, who[], score, items[{axis,text,mark}], max
   const g = groupAxes(o.items), s = S.d.settings;
-  $('#print').innerHTML = out(h`<article class="paper"><header><div><h1>${s.org_name}</h1><p>${s.app_name}، الموسم ${s.season}</p></div><img src="icons/icon.svg" alt=""></header><h2>تقرير زيارة تربوية</h2>
+  $('#print').innerHTML = out(h`<article class="paper"><header><div><h1>${s.org_name}</h1><p>${s.app_name}، الموسم ${s.season}</p></div><img src="icons/manar.svg" alt=""></header><h2>تقرير زيارة تربوية</h2>
   <dl><div><dt>${L('teacher')}</dt><dd>${o.teacher}</dd></div><div><dt>${D('kg')}</dt><dd>${o.kg}</dd></div><div><dt>${D('class')}</dt><dd>${o.cls}</dd></div><div><dt>${D('round')}</dt><dd>${o.round}</dd></div><div><dt>${o.who.length > 1 ? L('sup', 1) : L('sup')}</dt><dd>${o.who.join('، ')}</dd></div><div><dt>التاريخ</dt><dd>${o.date}</dd></div></dl>
   <table><thead><tr><th>${D('axis')}</th><th>${D('item')}</th><th>العلامة من ${o.max}</th></tr></thead><tbody>${g.map(a => a.l.map((x, i) => h`<tr>${i === 0 && { html: `<th rowspan="${a.l.length}">${esc(a.n)}</th>` }}<td>${x.text}</td><td>${x.mark == null ? '' : Math.round(x.mark * 100) / 100}</td></tr>`))}</tbody></table>
   <p class="total"><span>النتيجة${o.who.length > 1 && ' (متوسط المشرفات)'}</span><b>${pct(o.score)}</b><b>${gradeOf(o.score).name}</b></p><section class="notes"><h3>الملاحظات والتوجيهات</h3><div class="lines">${Array.from({ length: 30 }, () => h`<i></i>`)}</div></section>
