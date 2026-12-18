@@ -25,7 +25,7 @@ const uuid = () => crypto.randomUUID ? crypto.randomUUID() : '10000000-1000-4000
 const I = {
   home: '<path d="M4 11 12 4l8 7v8a1 1 0 0 1-1 1h-5v-6h-4v6H5a1 1 0 0 1-1-1z"/>', visits: '<path d="M6 4h12v16H6zM9 9h6M9 13h6M9 17h3"/>', results: '<path d="M3 7h18M3 17h18"/><circle cx="9" cy="7" r="3"/><circle cx="15" cy="17" r="3"/>',
   lessons: '<path d="M3 20h18M5 20v-5h6v5M13 20v-5h6v5M9 15v-5h6v5M12 10V5l4 1.500-4 1.500"/>', manage: '<circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-4 2.5-6 6-6s6 2 6 6M17 8h4M19 6v4"/>',
-  plus: '<path d="M12 5v14M5 12h14"/>', back: '<path d="m9 5 7 7-7 7"/>', go: '<path d="m15 5-7 7 7 7"/>', print: '<path d="M7 9V4h10v5M7 17H4v-8h16v8h-3M7 14h10v6H7z"/>', check: '<path d="m5 13 4 4L19 7"/>', x: '<path d="M6 6l12 12M18 6 6 18"/>', search: '<circle cx="11" cy="11" r="6"/><path d="m20 20-4.5-4.5"/>', alert: '<path d="M12 4 3 20h18zM12 10v4M12 17v.5"/>', lock: '<path d="M6 11h12v9H6zM9 11V8a3 3 0 0 1 6 0v3"/>', eye: '<path d="M3 12s3.5-6 9-6 9 6 9 6-3.5 6-9 6-9-6-9-6z"/><circle cx="12" cy="12" r="2.5"/>', edit: '<path d="M5 19h3L19 8l-3-3L5 16zM13 8l3 3"/>'
+  plus: '<path d="M12 5v14M5 12h14"/>', back: '<path d="m9 5 7 7-7 7"/>', go: '<path d="m15 5-7 7 7 7"/>', print: '<path d="M7 9V4h10v5M7 17H4v-8h16v8h-3M7 14h10v6H7z"/>', check: '<path d="m5 13 4 4L19 7"/>', x: '<path d="M6 6l12 12M18 6 6 18"/>', search: '<circle cx="11" cy="11" r="6"/><path d="m20 20-4.5-4.5"/>', alert: '<path d="M12 4 3 20h18zM12 10v4M12 17v.5"/>', lock: '<path d="M6 11h12v9H6zM9 11V8a3 3 0 0 1 6 0v3"/>', share: '<path d="M12 15V3M8 7l4-4 4 4M6 11H5v10h14V11h-1"/>', dots: '<path d="M12 5v.1M12 12v.1M12 19v.1" stroke-width="4"/>', eye: '<path d="M3 12s3.5-6 9-6 9 6 9 6-3.5 6-9 6-9-6-9-6z"/><circle cx="12" cy="12" r="2.5"/>', edit: '<path d="M5 19h3L19 8l-3-3L5 16zM13 8l3 3"/>'
 };
 const ico = n => ({ html: `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${I[n]}</svg>` });
 
@@ -132,12 +132,21 @@ function gauge(beads, avg) {
   return h`<div class="gauge" role="img" aria-label="${beads.map(b => `${b.name}: ${pct(b.v)}`).join('، ')}"><div class="zones">${g.map((x, i) => ({ html: `<i style="flex:${(g[i + 1]?.from_pct ?? 100) - x.from_pct};--g:${esc(x.color)}"></i>` }))}</div>${beads.map(b => ({ html: `<span class="gb" style="--p:${b.v};--g:${esc(gradeOf(b.v).color)}">${b.tag ? `<b>${esc(b.tag)}</b>` : ''}</span>` }))}${avg != null && beads.length > 1 && ({ html: `<span class="ga" style="--p:${avg}"></span>` })}</div>`;
 }
 
+/* ---------- التثبيت على الهاتف ---------- */
+const installed = () => matchMedia('(display-mode:standalone)').matches || navigator.standalone === true, isApple = /iphone|ipad|ipod/i.test(navigator.userAgent) || (/mac/i.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+const installCard = shut => installed() || (shut && store.get('noinstall')) ? '' : h`<div class="install"><img src="icons/icon-192.png" alt=""><span class="grow"><b>ثبّت التطبيق</b><small>على شاشة هاتفك</small></span><button type="button" class="btn small" data-a="install">تثبيت</button>${shut && h`<button type="button" class="shut" data-a="noInstall" aria-label="إخفاء">${ico('x')}</button>`}</div>`;
+async function install() {
+  if (S.install) { S.install.prompt(); const c = await S.install.userChoice; S.install = null; if (c.outcome === 'accepted') $$('.install').forEach(e => e.remove()); return; }
+  sheet('تثبيت التطبيق', isApple ? h`<p>من متصفح Safari:</p><ol class="how"><li><span>اضغط زر المشاركة ${ico('share')}</span></li><li>اختر «إضافة إلى الشاشة الرئيسية»</li><li>اضغط «إضافة»</li></ol>` : h`<p>من متصفح Chrome:</p><ol class="how"><li><span>اضغط النقاط الثلاث ${ico('dots')} في أعلى المتصفح</span></li><li>اختر «تثبيت التطبيق» أو «الإضافة إلى الشاشة الرئيسية»</li><li>اضغط «تثبيت»</li></ol><p class="muted">إن لم تجد الخيار، فقد يكون التطبيق مثبتًا من قبل. ابحث عنه بين تطبيقاتك.</p>`);
+}
+addEventListener('appinstalled', () => { S.install = null; $$('.install').forEach(e => e.remove()); toast('ثُبّت التطبيق. تجده بين تطبيقاتك.'); });
+
 /* ---------- الدخول ---------- */
 function paint(s) { const r = document.documentElement.style; if (/^#[0-9a-f]{6}$/i.test(s?.color1 || '')) { r.setProperty('--c1', s.color1); $('meta[name=theme-color]').content = s.color1; } if (/^#[0-9a-f]{6}$/i.test(s?.color2 || '')) r.setProperty('--c2', s.color2); if (s?.app_name) document.title = s.app_name; }
 async function screenLogin() {
   let g = store.get('people'); const draw = () => {
     paint(g); const who = store.get('who');
-    $('#app').innerHTML = out(h`<main class="login">${scene(h`<div class="title"><h1>${g.org_name || 'روضات المنار'}</h1><p>${g.app_name || ''}</p></div>${city(cityItems(g), 'loginKg')}`, 'full')}<div class="login-box"><div id="step"></div></div></main>`);
+    $('#app').innerHTML = out(h`<main class="login">${scene(h`<div class="title"><h1>${g.org_name || 'روضات المنار'}</h1><p>${g.app_name || ''}</p></div>${city(cityItems(g), 'loginKg')}`, 'full')}<div class="login-box">${installCard()}<div id="step"></div></div></main>`);
     const p = g.people.find(x => x.code === who); p ? stepCode(g, p) : stepName(g);
   };
   if (g) draw();
@@ -222,7 +231,7 @@ async function pageHome() {
   const ks = S.d.kgs.filter(k => k.active), part = k => { const c = prog.filter(x => x.kg === k), t = c.reduce((n, x) => n + x.total, 0); return t ? c.reduce((n, x) => n + x.done, 0) / t : 0; }, acts = sumActs(prog), tk = teachers.length;
   const net = store.get('people')?.kgs || [], items = (net.length >= ks.length ? net : ks).slice(0, 6).map(k => ks.some(x => x.code === k.code) ? { key: k.code, name: k.name, lit: part(k.code) } : { key: k.code, deco: true }), step = (n, of, t, sub, href, c, g) => h`<a class="step ${n >= of && of > 0 && 'ok'}" href="${href}" style="--c:${c}"><span class="step-n">${n}<small>من ${of}</small></span><b>${t}</b><small>${sub}</small><span class="fill"><i style="width:${of ? Math.min(100, n / of * 100) : 0}%"></i></span></a>`;
   const setup = boss && tk > 0 && (noKg > 0 || !S.d.classes.length || (!vis.length && !sup));
-  return h`${scene(h`<div class="title"><h1>${hour < 12 ? 'صباح الخير' : 'مساء الخير'}</h1><p>${short(m.name)}</p></div>${city(items, 'kgGo')}`, 'hero')}<div class="body">
+  return h`${scene(h`<div class="title"><h1>${hour < 12 ? 'صباح الخير' : 'مساء الخير'}</h1><p>${short(m.name)}</p></div>${city(items, 'kgGo')}`, 'hero')}<div class="body">${installCard(true)}
   ${setup && h`<section><h2>لنكمل البناء</h2><div class="steps">${may('staff.manage') && step(tk - noKg, tk, 'روضة لكل مربية', 'حتى تزورها المشرفة', '#/manage/staff/nokg', '#E0402F')}${step(tk - noKg - noClass, tk, 'قسم لكل مربية', 'حتى ترى أنشطتها', '#/manage/classes', '#12894E')}${step(new Set(vis.filter(v => v.closed).map(v => v.teacher)).size, tk, 'زيارة لكل مربية', 'في ' + name('rounds', r), '#/visits', '#6A3DF0')}</div></section>`}
   ${sup && h`${mine.length > 0 && h`<section><h2>زيارات لم تُغلق</h2><div class="list">${mine.map(visitRow)}</div></section>`}${supList(vis, r)}`}
   ${boss && acts.length > 0 && h`<section><h2>${L('progress')}</h2><div class="yard">${buildings('home', acts.map(a => ({ ...a, act: 'goLessons' })))}</div></section>`}
@@ -330,7 +339,7 @@ async function pageLessons(c) {
   }
   const d = await get('class_lessons', { p_class: c }), info = prog.find(x => x.class === c) || by('classes', c); Q.filter(o => o.fn === 'lesson_set' && o.a.p_class === c).forEach(o => { const l = d.lessons.find(x => x.code === o.a.p_lesson); if (l) { l.done_on = o.a.p_date; if (l.done_on) l.late = false; } });
   S.cl = { c, d, info }; const ms = MONTHS.filter(m => d.lessons.some(l => l.month === m)), now = new Date().getMonth() + 1; if (S.view.lc !== c) { S.view.lc = c; S.view.act = ''; S.view.month = ms.includes(now) ? now : ms.at(-1); }
-  return h`${scene(h`<div class="title">${prog.length > 1 && crumbs('#/lessons', L('progress'))}<h1>${info.name || ''}</h1><p>${[name('kgs', info.kg || info.kg_code), name('levels', info.level || info.level_code), !onlyTeacher() && teacherName(info)].filter(Boolean).join('، ')}</p></div><div id="street"></div>`, 'work')}<div class="body" id="lessons"></div>`;
+  return h`${scene(h`<div class="title">${prog.length > 1 && crumbs('#/lessons', L('progress'))}<h1>${info.name || ''}</h1><p>${[name('kgs', info.kg || info.kg_code), name('levels', info.level || info.level_code), !onlyTeacher() && teacherName(info)].filter(Boolean).join('، ')}</p></div><div id="street"></div>`, 'work')}<div class="body">${onlyTeacher() && installCard(true)}<div id="lessons"></div></div>`;
 }
 pageLessons.after = () => { if ($('#street')) drawLessons(); };
 const teacherName = x => [x.teacher1, x.teacher2].filter(Boolean).map(t => short(name('staff', t))).join(' و');
@@ -397,7 +406,7 @@ function sheetKg(code) { const k = code ? by('kgs', code) : { active: true }; sh
 async function refresh() { S.d = await call('app_data'); store.set('data', S.d); forget('progress', 'round_results', 'visits_list'); route(true); }
 
 /* ---------- حسابي ---------- */
-async function pageMe() { const m = S.d.me; return h`${band('me', m.name, [rolesOf(m), m.kg && name('kgs', m.kg)].filter(Boolean).join('، '))}<div class="body stack"><button class="btn ghost big" data-a="changeCode">تغيير رمز الدخول</button>${S.install && h`<button class="btn ghost big" data-a="install">تثبيت التطبيق على الجهاز</button>`}<button class="btn ghost big danger" data-a="out">خروج</button></div>`; }
+async function pageMe() { const m = S.d.me; return h`${band('me', m.name, [rolesOf(m), m.kg && name('kgs', m.kg)].filter(Boolean).join('، '))}<div class="body stack"><button class="btn ghost big" data-a="changeCode">تغيير رمز الدخول</button>${!installed() && h`<button class="btn ghost big" data-a="install">تثبيت التطبيق على الجهاز</button>`}<button class="btn ghost big danger" data-a="out">خروج</button></div>`; }
 document.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches?.('g[role=button]')) { e.preventDefault(); e.target.dispatchEvent(new MouseEvent('click', { bubbles: true })); } });
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); S.install = e; });
 
@@ -442,7 +451,7 @@ const A = {
   mKg: d => { S.view.ms.kg = d.v; if (location.hash.endsWith('nokg')) history.replaceState(null, '', '#/manage/staff'); route(true); }, staff: d => sheetStaff(d.v), class: d => sheetClass(d.v), scope: d => sheetScope(d.v), kg: d => sheetKg(d.v),
   resetCode: d => ask('إعطاء رمز جديد؟', `يتوقف الرمز الحالي لـ ${name('staff', d.v)} فورًا.`, 'إعطاء رمز جديد', async () => { const r = await call('code_reset', { p_staff: d.v }); const n = name('staff', d.v); await refresh(); showCode(n, r.first_code); }),
   changeCode: () => sheet('تغيير رمز الدخول', h`<form id="f-chg"><p class="muted">أي رمز تريده، من 4 أرقام فأكثر.</p>${codeForm()}</form>`), keepCode: async () => { await newCode(S.typed); await enter(); }, none: () => { },
-  install: async () => { S.install.prompt(); await S.install.userChoice; S.install = null; route(true); },
+  install, noInstall: () => { store.set('noinstall', 1); $$('.install').forEach(e => e.remove()); },
   out: () => Q.length ? ask('لم يُرسل كل شيء بعد', 'ما كتبته دون اتصال سيُمحى إذا خرجت الآن.', 'خروج ومحو ما لم يُرسل', () => signOut()) : signOut()
 };
 const press = (d, a) => $$(`[data-a="${a}"]`).forEach(b => b.setAttribute('aria-pressed', b.dataset.v === d.v));
