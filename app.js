@@ -406,7 +406,7 @@ async function pageLessons(c) {
   }
   const d = await get('class_lessons', { p_class: c }), info = prog.find(x => x.class === c) || by('classes', c); Q.filter(o => o.fn === 'lesson_set' && o.a.p_class === c).forEach(o => { const l = d.lessons.find(x => x.code === o.a.p_lesson); if (l) { l.done_on = o.a.p_date; if (l.done_on) l.late = false; } });
   S.cl = { c, d, info }; const ms = MONTHS.filter(m => d.lessons.some(l => l.month === m)), now = new Date().getMonth() + 1; if (S.view.lc !== c) { S.view.lc = c; S.view.act = ''; S.view.month = ms.includes(now) ? now : ms.at(-1); }
-  return h`${page(info.name || '', [name('kgs', info.kg || info.kg_code), name('levels', info.level || info.level_code), !onlyTeacher() && teacherName(info)].filter(Boolean).join('، '), { back: prog.length > 1 && crumbs('#/lessons', L('progress')), act: onlyTeacher() && blankBtn() })}<div class="body">${onlyTeacher() && installCard(true)}<div class="card" id="street"></div><div id="lessons"></div></div>`;
+  return h`${page(info.name || '', [name('kgs', info.kg || info.kg_code), name('levels', info.level || info.level_code), !onlyTeacher() && teacherName(info)].filter(Boolean).join('، '), { back: prog.length > 1 && crumbs('#/lessons', L('progress')) })}<div class="body">${onlyTeacher() && installCard(true)}<div class="card" id="street"></div><div id="lessons"></div></div>`;
 }
 pageLessons.after = () => { if ($('#street')) drawLessons(); };
 const teacherName = x => [x.teacher1, x.teacher2].filter(Boolean).map(t => short(name('staff', t))).join(' و');
@@ -511,7 +511,7 @@ function report(o) { // o: teacher, kg, cls, round, date, who[], sups[{name,avg}
   <table class="grid"><tbody>${g.map(a => h`<tr class="ax"><td>${a.n}</td><td>${pct(Math.round(ax(a.l)))}</td></tr>${a.l.map(x => h`<tr class="it"><td>${x.text}</td><td>${x.mark != null && h`<span class="dots" style="${markVars(x.mark, o)}">${Array.from({ length: n }, (_, i) => h`<i class="${o.min + i <= Math.round(x.mark) && 'f'}"></i>`)}<b>${Math.round(x.mark * 10) / 10}</b></span>`}</td></tr>`)}`)}</tbody></table>
   <section class="hand"><h3>الملاحظات والتوجيهات</h3><div class="lines">${Array.from({ length: 24 }, () => h`<i></i>`)}</div></section>${signs(['sign1', 'sign2'])}</article>`);
 }
-const mayBlank = () => { const m = S.d.me; return m.gm || m.head || m.teacher; };
+const mayBlank = () => { const m = S.d.me; return m.gm || m.head || m.sup; };
 const blankBtn = () => mayBlank() && h`<button class="btn ghost" data-a="blank">${ico('print')}نموذج فارغ</button>`;
 function printBlank() { // للكتابة باليد: البنود نفسها من ورقة «البنود»، بلا أي بيانات
   const st = S.d.settings, n = +st.max - +st.min + 1, sc = Array.from({ length: n }, (_, i) => +st.min + i), line = t => h`<div><dt>${t}</dt><dd class="wr"></dd></div>`;
