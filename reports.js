@@ -1,5 +1,5 @@
 /* التقارير: تُحسب هنا من زيارات الجولة وسيرورة الأقسام، وتُعرض على الشاشة وتُطبع بالشكل نفسه */
-export function makeReports({ S, h, get, name, by, L, D, may, ico, short, pct, gradeOf, page, crumbs, empty, opts, monthName, dDay, kgColor, gradeTag, esc }) {
+export function makeReports({ S, h, get, name, by, L, D, may, ico, short, pct, gradeOf, page, crumbs, empty, opts, monthName, dDay, kgColor, gradeTag, esc, mayBlank }) {
   const avg = a => { const b = a.filter(n => n != null); return b.length ? b.reduce((x, y) => x + y, 0) / b.length : null; };
   const group = (a, k) => { const m = new Map(); a.forEach(x => { const v = x[k]; m.has(v) ? m.get(v).push(x) : m.set(v, [x]); }); return m; };
   const perSup = (vs, f) => avg([...group(vs, 'sup').values()].map(g => avg(g.map(f))));          // متوسط كل مشرفة ثم متوسط المشرفات
@@ -106,7 +106,7 @@ export function makeReports({ S, h, get, name, by, L, D, may, ico, short, pct, g
 
   async function pageReports(id, arg) {
     const l = LIST(), x = l.find(y => y[0] === id);
-    if (!x) return h`${page('التقارير', 'تُعرض هنا وتُطبع على ورق A4 أو تُحفظ PDF')}<div class="body"><div class="reps">${l.map(y => h`<a class="rcard" href="#/reports/${y[0]}"><i>${ico(y[5])}</i><span class="grow"><b>${y[1]}</b><small>${y[2]}</small></span></a>`)}${may('visit.compare') && h`<a class="rcard" href="#/results"><i>${ico('results')}</i><span class="grow"><b>نتائج الجولة</b><small>كل مربية مع نقاط مشرفاتها، وطباعة تقريرها</small></span></a>`}</div>
+    if (!x) return h`${page('التقارير', 'تُعرض هنا وتُطبع على ورق A4 أو تُحفظ PDF')}<div class="body"><div class="reps">${l.map(y => h`<a class="rcard" href="#/reports/${y[0]}"><i>${ico(y[5])}</i><span class="grow"><b>${y[1]}</b><small>${y[2]}</small></span></a>`)}${may('visit.compare') && h`<a class="rcard" href="#/results"><i>${ico('results')}</i><span class="grow"><b>نتائج الجولة</b><small>كل مربية مع نقاط مشرفاتها، وطباعة تقريرها</small></span></a>`}${mayBlank() && h`<button class="rcard" data-a="blank"><i>${ico('print')}</i><span class="grow"><b>نموذج زيارة فارغ</b><small>بنود التقييم على ورقة واحدة، للكتابة باليد</small></span></button>`}</div>
     <p class="muted">تقرير الزيارة الواحدة يُطبع من صفحة الزيارة نفسها.</p></div>`;
     await load(); const f = S.view.rep ||= {}, used = S.d.rounds.filter(r => R.visits.some(v => v.round === r.code) || R.hidden.some(v => v.round === r.code));
     const r = x[4].includes('r') ? (f.r === '' ? '' : S.d.rounds.some(q => q.code === f.r) ? f.r : used.at(-1)?.code || '') : '';
