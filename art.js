@@ -83,3 +83,25 @@ export const face = (code, name, badge = '') => ({ html: `<span class="av ${badg
 
 /* رسم صغير للصفحات الفارغة: واجهة من ثلاثة أقواس */
 export const facade = () => ({ html: `<svg class="facade" viewBox="0 0 120 64" aria-hidden="true"><g fill="none" style="stroke:var(--soft)" stroke-width="1.5" stroke-linejoin="round"><path d="M6 60V28h30V60M36 60V18h48V60M84 60V28h30V60M2 60h116"/><path d="M15 60V45a6 6 0 0 1 12 0v15M93 60V45a6 6 0 0 1 12 0v15"/><path d="M44 18a16 16 0 0 1 32 0M60 2V-2"/></g><path d="M51 60V41a9 9 0 0 1 18 0v19z" style="fill:var(--c1)"/></svg>` });
+
+/* ================= ثيم الواحة ================= */
+/* صور الثيم ملفات مستقلة: لتبديل صورة ضع ملفك في المجلد نفسه وغيّر اسمه هنا */
+const W = 'themes/waha/';
+export const IMG = { scene: W + 'scene.svg', sceneNight: W + 'scene-night.svg', wide: W + 'scene-wide.svg', wideNight: W + 'scene-wide-night.svg', banner: W + 'banner.svg', bannerNight: W + 'banner-night.svg', empty: W + 'empty.svg', band: W + 'band.svg' };
+export const isWaha = () => document.documentElement.dataset.theme === 'waha';
+export const view = home => ({ html: [['day', IMG.scene, home ? IMG.banner : IMG.wide], ['nite', IMG.sceneNight, home ? IMG.bannerNight : IMG.wideNight]].map(x => `<picture class="view ${x[0]}"><source media="(min-width:900px)" srcset="${x[2]}"><img src="${x[1]}" alt=""></picture>`).join('') });
+
+/* نخلة تنمو مع الإنجاز: الجذع يطول والسعف يتسع، والخط المنقّط طولها حين تكتمل */
+const FR = [[27, 9, 15, -13], [-27, 9, -15, -13], [26, -5, 14, -19], [-26, -5, -14, -19], [17, -18, 7, -21], [-17, -18, -7, -21], [3, -25, -4, -14]];
+export function tree(p, c, late = 0) {
+  const t = Math.max(0, Math.min(1, p / 100)), h = 6 + t * 48, s = .58 + t * .42, y = 84 - h;
+  return `<svg class="tree" viewBox="0 0 60 96" aria-hidden="true"><path d="M30 82V26" class="gl"/><circle cx="30" cy="25" r="2" class="gd"/><ellipse cx="30" cy="86" rx="21" ry="6.500" fill="${c}"/><ellipse cx="30" cy="84.500" rx="21" ry="5" fill="#fff" opacity=".25"/><g class="grow-up"><path d="M${f1(30 - 3.2 * s - .6)} 85Q${f1(29 - s)} ${f1(84 - h / 2)} ${f1(30 - 1.7 * s)} ${f1(y)}h${f1(3.4 * s)}Q${f1(31 + 2 * s)} ${f1(84 - h / 2)} ${f1(30 + 3.2 * s + .6)} 85z" style="fill:var(--trunk)"/><g transform="translate(30 ${f1(y)}) scale(${f1(s * 100) / 100})"><g class="crown">${FR.map(([x, e, mx, my], i) => `<path d="M0 0Q${mx} ${my} ${x} ${e}Q${f1(mx * .72)} ${f1(my * .42)} 0 2z" style="fill:${i % 2 ? 'var(--leaf2)' : 'var(--leaf)'}"/>`).join('')}${t > .25 ? '<g fill="#D9822B"><circle cx="-4" cy="5" r="2.300"/><circle cx="4" cy="5" r="2.300"/><circle cx="0" cy="7.500" r="2.300"/></g>' : ''}</g></g></g></svg>`;
+}
+export const grove = ws => `<div class="arcade grove" style="--n:${ws.length}">${ws.map(w => { const p = w.done / (w.total || 1) * 100; return `<button class="arc" data-a="${w.act}" data-v="${w.key}" aria-pressed="${w.on === false ? 'false' : w.solo ? 'true' : ''}" aria-label="${w.name}: ${w.done} من ${w.total}${w.late ? `، المتأخر ${w.late}` : ''}" title="${w.name}" style="--c:${w.color}"><span class="arc-n">${Math.round(p)}%</span>${tree(p, w.color)}${glyph(w.key, w.color).html}${w.late ? `<span class="lt">${w.late}</span>` : ''}</button>`; }).join('')}</div>`;
+
+/* نتيجة الواحة: سعفة مفتوحة، تمتلئ وريقاتها بقدر النسبة */
+export function palmScore(v, grades, beads = [], o = {}) {
+  const N = 27, gr = [...grades].reverse().find(g => v >= g.from_pct) || grades[0] || {}, at = (p, q) => { const a = Math.PI * p / 100; return [f1(120 + Math.cos(a) * q), f1(116 - Math.sin(a) * q)]; };
+  const leaf = i => { const p = (i + .5) / N * 100, on = p <= v, g = [...grades].reverse().find(x => p >= x.from_pct) || gr; return `<path class="lf${on ? ' on' : ''}" d="M0 -66Q7.500 -86 0 -106Q-7.500 -86 0 -66z" transform="translate(120 116) rotate(${f1(90 - p * 1.8)})" style="--i:${i};${on ? `fill:${gr.color}` : `fill:color-mix(in oklab,${g.color} 20%,var(--card))`}"/>`; };
+  return { html: `<svg class="ascore" viewBox="0 0 240 ${o.h || 130}" role="img" aria-label="${f1(v)}%، ${gr.name || ''}">${Array.from({ length: N }, (_, i) => leaf(i)).join('')}${beads.map(b => { const p = at(b.v, 62); return `<g class="abead"><circle cx="${p[0]}" cy="${p[1]}" r="9.5" fill="${b.color}" style="stroke:var(--card)" stroke-width="2"/><text x="${p[0]}" y="${p[1] + 3.6}" text-anchor="middle" fill="#fff">${b.tag}</text></g>`; }).join('')}<text class="as-n" x="120" y="98" text-anchor="middle" style="font-size:24px">${o.text}</text><text class="as-g" x="120" y="116" text-anchor="middle" style="--g:${gr.color}">${gr.name || ''}</text></svg>` };
+}
