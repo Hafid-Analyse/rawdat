@@ -308,11 +308,27 @@ async function pageVisits() {
   ${all.length > 0 && h`<div class="filters">${rs.length > 1 && chips('fRound', [['', 'كل الجولات'], ...S.d.rounds.filter(r => rs.includes(r.code)).map(r => [r.code, r.name])], f.r, D('round'))}${kgs.length > 1 && chips('fKg', [['', 'كل الروضات'], ...kgs.map(k => [k, name('kgs', k)])], f.kg, D('kg'))}${chips('fSt', [['', 'الكل'], ['o', 'المفتوحة'], ['c', 'المغلقة']], f.st, 'الحالة')}</div>`}
   ${l.length ? h`<div class="list">${l.map(visitRow)}</div>` : all.length ? empty('لا توجد زيارات بهذا الاختيار') : empty('لم تبدأ الزيارات بعد', S.d.me.sup ? 'ابدئي بزيارة أول مربية.' : 'تظهر الزيارات هنا عندما تبدأ المشرفات.')}</div>`;
 }
-function sheetNew(teacher) {
-  const rs = roundsOpen(), t = S.d.staff.filter(s => s.visitable); S.nv = { t: teacher || (t.length === 1 ? t[0].code : ''), r: rs.length === 1 ? rs[0].code : '' };
-  const draw = () => { const c = S.d.classes.filter(c => c.active && (c.teacher1 === S.nv.t || c.teacher2 === S.nv.t)); if (!c.some(x => x.code === S.nv.c)) S.nv.c = c.length === 1 ? c[0].code : ''; return h`<form id="f-visit"><label class="field"><span>${L('teacher')}</span><select id="nv-t" required>${opts(t.map(s => [s.code, s.name]), S.nv.t, 'اختاري')}</select></label>
-  <div class="field"><span>${D('round')}</span>${chips('nvRound', rs.map(r => [r.code, r.name]), S.nv.r, D('round'))}</div>${c.length > 1 && h`<div class="field"><span>${D('class')}</span>${chips('nvClass', c.map(x => [x.code, x.name]), S.nv.c, D('class'))}</div>`}<p class="err" id="err" role="alert"></p><button class="btn big">بدء الزيارة</button></form>`; };
-  S.nv.draw = () => { $('.panel-body').innerHTML = out(draw()); $('#nv-t').onchange = e => { S.nv.t = e.target.value; S.nv.draw(); }; }; sheet('زيارة جديدة', ''); S.nv.draw();
+async function sheetNew(teacher) { // الجولة أولًا، ثم من لم تُزر فيها بعد
+  const rs = roundsOpen(), t = S.d.staff.filter(s => s.visitable), vis = (await get('visits_list', { p_round: null }).catch(() => [])).filter(v => v.mine);
+  Q.filter(o => o.fn === 'visit_open' && !vis.some(v => v.id === o.a.p_id)).forEach(o => vis.push({ id: o.a.p_id, teacher: o.a.p_teacher, round: o.a.p_round, closed: false, mine: true }));
+  const nv = S.nv = { t: teacher || '', r: rs.length === 1 ? rs[0].code : '', all: false, q: '' }, one = new Set(t.map(s => s.kg)).size < 2;
+  const mineOf = c => vis.filter(v => v.teacher === c && v.round === nv.r), openOf = c => mineOf(c).find(v => !v.closed);
+  const row = s => { const o = openOf(s.code), n = mineOf(s.code).length, sub = [!one && name('kgs', s.kg), n > 0 && !o && `زيارات سابقة: ${n}`].filter(Boolean).join('، '); return o ? h`<button type="button" class="row" data-a="openVisit" data-v="${o.id}">${face(s.code, s.name, 's1')}<span class="grow"><b>${s.name}</b><small>${sub}</small></span><span class="open">أكملي المفتوحة</span></button>` : h`<button type="button" class="row opt" data-a="nvTeacher" data-v="${s.code}" aria-pressed="${String(nv.t === s.code)}">${face(s.code, s.name, n ? 's2' : '')}<span class="grow"><b>${s.name}</b>${sub && h`<small>${sub}</small>`}</span><i class="dot"></i></button>`; };
+  const names = () => {
+    const q = fold(nv.q), rest = t.filter(s => !mineOf(s.code).length), seen = t.filter(s => mineOf(s.code).length), hit = s => !q || q.split(' ').every(w => fold(s.name + ' ' + name('kgs', s.kg)).includes(w)), sort = l => l.filter(hit).sort((a, b) => (a.kg || '').localeCompare(b.kg || '') || a.name.localeCompare(b.name, 'ar')), a = sort(rest), b = sort(seen), show = nv.all || (nv.t && mineOf(nv.t).length) || (q && !a.length);
+    return h`${rest.length ? a.length > 0 && h`<div class="list flat">${a.map(row)}</div>` : h`<p class="muted pad">زرتِ كل المربيات في هذه الجولة.</p>`}${!a.length && !b.length && h`<p class="muted pad">لا يوجد اسم مطابق.</p>`}${b.length > 0 && (show ? h`<p class="lead" style="margin:12px 0 0">زرتهن في هذه الجولة</p><div class="list flat">${b.map(row)}</div>` : h`<button type="button" class="link" data-a="nvAll">إظهار من زرتهن في هذه الجولة (${seen.length})</button>`)}`;
+  };
+  const body = () => {
+    const c = S.d.classes.filter(c => c.active && (c.teacher1 === nv.t || c.teacher2 === nv.t)); if (!c.some(x => x.code === nv.c)) nv.c = c.length === 1 ? c[0].code : ''; const left = t.filter(s => !mineOf(s.code).length).length;
+    return h`<form id="f-visit"><div class="field"><span>${D('round')}</span>${chips('nvRound', rs.map(r => [r.code, r.name]), nv.r, D('round'))}</div>
+    ${nv.r ? h`<div class="field"><span>${L('teacher')}<small class="cnt">لم تُزر بعد: ${left} من ${t.length}</small></span>${t.length > 7 && h`<div class="search">${ico('search')}<input id="nv-q" type="search" autocomplete="off" placeholder="ابحث بالاسم أو الروضة" aria-label="ابحث بالاسم أو الروضة" value="${nv.q}"></div>`}<div id="nv-l" class="pick">${names()}</div></div>
+    ${c.length > 1 && h`<div class="field"><span>${D('class')}</span>${chips('nvClass', c.map(x => [x.code, x.name]), nv.c, D('class'))}</div>`}<p class="err" id="err" role="alert"></p><button class="btn big" ${{ html: nv.t ? '' : 'disabled' }}>بدء الزيارة</button>` : h`<p class="muted">اختاري الجولة أولًا، فتظهر المربيات اللاتي لم تزوريهن فيها بعد.</p>`}</form>`;
+  };
+  nv.draw = () => {
+    if (nv.t && nv.r && openOf(nv.t)) nv.t = ''; const y = $('#nv-l')?.scrollTop || 0; $('.panel-body').innerHTML = out(body()); if ($('#nv-l')) $('#nv-l').scrollTop = y;
+    if ($('#nv-q')) $('#nv-q').oninput = e => { nv.q = e.target.value; $('#nv-l').innerHTML = out(names()); };
+  };
+  sheet('زيارة جديدة', ''); nv.draw(); if (nv.t) $('#nv-l [aria-pressed=true]')?.scrollIntoView({ block: 'nearest' });
 }
 const draftOf = id => store.get('draft:' + id);
 async function pageVisit(id) {
@@ -520,7 +536,7 @@ const A = {
   loginKg: d => stepName(S.login.g, d.v, $('#q').value), pick: d => stepCode(S.login.g, S.login.g.people.find(p => p.code === d.v)), notMe: () => { store.del('who'); stepName(S.login.g); },
   forgot: () => toast((S.login.g.forgot || '').replace('{المسؤول}', S.login.g.support || 'المدير العام')), peek: (d, b) => { const i = b.previousElementSibling; i.type = i.type === 'text' ? 'password' : 'text'; },
   setRound: d => { store.set('round', d.v); route(true); }, newVisit: d => sheetNew(d.v), openVisit: d => { location.hash = '#/visit/' + d.v; },
-  nvRound: d => { S.nv.r = d.v; S.nv.draw(); }, nvClass: d => { S.nv.c = d.v; S.nv.draw(); },
+  nvRound: d => { S.nv.r = d.v; S.nv.all = false; S.nv.draw(); $('#nv-l [aria-pressed=true]')?.scrollIntoView({ block: 'nearest' }); }, nvTeacher: d => { S.nv.t = d.v; S.nv.draw(); }, nvAll: () => { S.nv.all = true; S.nv.draw(); }, nvClass: d => { S.nv.c = d.v; S.nv.draw(); },
   fRound: d => { S.view.visits.r = d.v; route(true); }, fKg: d => { S.view.visits.kg = d.v; route(true); }, fSt: d => { S.view.visits.st = d.v; route(true); },
   vRound: d => { S.v.round = d.v; saveVisit({ p_round: d.v }); press(d, 'vRound'); }, vClass: d => { S.v.class = d.v; saveVisit({ p_class: d.v }); press(d, 'vClass'); },
   mark: d => { if (!S.v.sessions.length) return toast(T('visit.first'), true); const x = S.v.marks.find(m => m.item === d.i), n = +d.v; if (x.mark === n) return; x.mark = n; saveVisit({ p_marks: { [d.i]: n } });
